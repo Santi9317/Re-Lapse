@@ -44,13 +44,14 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(
     [...RELEASE_NOTES],
     [
-      "The waiting step says a frame waits, and Darkroom can add Daylight or Night on the Disposable 400 filter.",
-      "The walk no longer has a separate Develop step.",
+      "Take a Look sits inside the Artist Recap wrap-up and opens the photos with new notes and reactions.",
     ],
   );
   const notes = RELEASE_NOTES.join("\n");
   const lower = notes.toLowerCase();
   for (const older of [
+    "The waiting step says a frame waits, and Darkroom can add Daylight or Night on the Disposable 400 filter.",
+    "The walk no longer has a separate Develop step.",
     "The walk starts in Darkroom, while a photo waits.",
     "Ready to Develop is three screens: the photo, a swipe right to the Feed, and a swipe left to reject.",
     "The walk says the shutter button takes the picture. It develops, and then you send it to the Feed.",

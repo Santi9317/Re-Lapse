@@ -2645,6 +2645,20 @@ button.byline .byline-name { text-decoration: underline; text-underline-offset: 
   margin: 14px 2px 0;
   color: #7a3b22;
 }
+.recap-look {
+  display: block;
+  width: fit-content;
+  margin: 18px auto 2px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(26, 16, 40, 0.28);
+  background: #fffdf8;
+  color: #1a1028;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  text-transform: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .thread .print, .tape, .identity, .recap-print, .recap-wrap { transform: none; }

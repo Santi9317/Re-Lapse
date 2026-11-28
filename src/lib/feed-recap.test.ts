@@ -241,7 +241,11 @@ test("the feed opens the live recap, not the workshop flag", () => {
   assert.equal(/>\s*Next\s*</.test(live), false);
   assert.equal(live.includes("data-recap-next"), false);
   assert.match(live, /New notes and new reactions on your photos since you last looked\./);
-  assert.match(live, /tap me to go to/);
+  assert.equal(live.includes("tap me to go to"), false);
+  const wrapCard = live.slice(live.indexOf("function WrapCard"), live.indexOf("export function FeedRecap"));
+  assert.match(wrapCard, /data-recap-yours-open="true"/);
+  assert.match(wrapCard, />\s*Take a Look\s*</);
+  assert.equal(live.slice(live.indexOf("export function FeedRecap")).includes("data-recap-yours-open"), false);
   assert.match(live, /data-recap-list="true"/);
   assert.match(live, /recapWrap\(deck\)/);
   assert.match(live, /<PrintView/);
@@ -256,4 +260,7 @@ test("the feed opens the live recap, not the workshop flag", () => {
   assert.match(title, /font-family:\s*var\(--display\)/);
   assert.match(title, /text-align:\s*center/);
   assert.match(title, /font-size:\s*28px/);
+  const look = /\.recap-look \{[^}]+\}/.exec(css)?.[0] ?? "";
+  assert.match(look, /margin:\s*18px auto 2px/);
+  assert.match(look, /width:\s*fit-content/);
 });
