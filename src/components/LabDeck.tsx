@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { DateStampToggle, Lab } from "@/components/Lab";
 import { PullRefresh } from "@/components/PullRefresh";
-import { deletePhoto, developPhoto, fetchLab, fetchPrivateImage, postSwipe } from "@/lib/api";
+import { deletePhoto, developPhoto, fetchLab, fetchPrivateImage, postSwipe, updateCaption } from "@/lib/api";
 import { developBath } from "@/lib/chemistry";
 import { readDateStamp, writeDateStamp } from "@/lib/date-stamp";
 import { developFrame } from "@/lib/develop-frame";
@@ -48,12 +48,15 @@ export function LabDeck({
   homeTick = 0,
   onPublished,
   onDeleted,
+  onReview,
 }: {
   revision: number;
   refresh?: number;
   homeTick?: number;
   onPublished: () => void;
   onDeleted?: () => void;
+  /** True while a print can be swiped, including while its caption field is open. */
+  onReview?: (active: boolean) => void;
 }) {
   const [place, setPlace] = useState<"select" | "swipe" | "darkroom">("select");
   const [readyCount, setReadyCount] = useState(0);
@@ -61,16 +64,16 @@ export function LabDeck({
   const [developing, setDeveloping] = useState(0);
   const [undo, setUndo] = useState<SwipeUndo | null>(null);
   const [held, setHeld] = useState<Print | null>(null);
-  const [prompt, setPrompt] = useState<Print | null>(null);
   const [error, setError] = useState("");
-  const [busyId, setBusyId] = useState<string | null>(null);
   const [stamp, setStamp] = useState(true);
   const [gradeAttempt, setGradeAttempt] = useState(0);
+  const [draft, setDraft] = useState("");
+  const [draftId, setDraftId] = useState("");
   const deckRef = useRef<Print[]>([]);
   const readyRef = useRef<Print[]>([]);
   const placeRef = useRef(place);
-  const promptRef = useRef<Print | null>(null);
   const passed = useRef(new Set<string>());
+  const posted = useRef(new Set<string>());
   const pinned = useRef(new Set<string>());
   const publishedCount = useRef(0);
   const session = useRef(0);
@@ -80,12 +83,22 @@ export function LabDeck({
   const heldRef = useRef<Print | null>(null);
   const flightRef = useRef<{ id: string; done: Promise<"posted" | "failed"> } | null>(null);
   const undoing = useRef(false);
+  const draftRef = useRef("");
   const onPublishedRef = useRef(onPublished);
   const onDeletedRef = useRef(onDeleted);
+  const onReviewRef = useRef(onReview);
   placeRef.current = place;
-  promptRef.current = prompt;
   onPublishedRef.current = onPublished;
   onDeletedRef.current = onDeleted;
+  onReviewRef.current = onReview;
+
+  useLayoutEffect(() => {
+    onReviewRef.current?.(place === "swipe");
+  }, [place]);
+
+  useLayoutEffect(() => {
+    return () => onReviewRef.current?.(false);
+  }, []);
   const loadRef = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
@@ -114,20 +127,17 @@ export function LabDeck({
         for (const photo of data.photos) {
           const state = cardState(photo, now);
           if (state === "developing") soupCount += 1;
-          if (state === "ready" && !passed.current.has(photo.id)) ready.push(toPrint(photo));
+          if (state === "ready" && !passed.current.has(photo.id) && !posted.current.has(photo.id)) ready.push(toPrint(photo));
         }
         readyRef.current = ready;
         setReadyCount(ready.length);
         setDeveloping(soupCount);
         if (placeRef.current === "swipe") {
-          const promptId = promptRef.current?.id;
           setPrints((current) => {
             const wanted = new Map<string, Print>();
-            for (const print of ready) {
-              if (print.id !== promptId) wanted.set(print.id, print);
-            }
+            for (const print of ready) wanted.set(print.id, print);
             for (const row of current) {
-              if (passed.current.has(row.id) || row.id === promptId) continue;
+              if (passed.current.has(row.id) || posted.current.has(row.id)) continue;
               const photo = byId.get(row.id);
               if (!photo) {
                 if (pinned.current.has(row.id)) wanted.set(row.id, row);
@@ -141,11 +151,12 @@ export function LabDeck({
                 ...next,
                 developed: row.developed || next.developed,
                 graded: row.graded || next.graded,
+                caption: row.caption,
               });
             }
             const kept = current.filter((row) => wanted.has(row.id)).map((row) => wanted.get(row.id) as Print);
             const seen = new Set(kept.map((row) => row.id));
-            const next = [...kept, ...ready.filter((row) => !seen.has(row.id) && row.id !== promptId)];
+            const next = [...kept, ...ready.filter((row) => !seen.has(row.id))];
             deckRef.current = next;
             return next;
           });
@@ -176,7 +187,6 @@ export function LabDeck({
     session.current += 1;
     publishedCount.current = 0;
     setPlace("select");
-    setPrompt(null);
     setHeld(null);
     setUndo(null);
   }, [homeTick]);
@@ -196,7 +206,7 @@ export function LabDeck({
   const top = prints[0] ?? null;
   const topKey = top ? `${top.id}:${top.developed ? "1" : "0"}:${gradeAttempt}` : "";
   useEffect(() => {
-    if (place !== "swipe" || prompt || !top || top.developed) return;
+    if (place !== "swipe" || !top || top.developed) return;
     const frame = top;
     if (grading.current.has(frame.id)) return;
     grading.current.add(frame.id);
@@ -229,27 +239,15 @@ export function LabDeck({
     return () => {
       alive = false;
     };
-  }, [place, prompt, topKey]);
-
-  function finish() {
-    dropUndo();
-    const published = publishedCount.current > 0;
-    publishedCount.current = 0;
-    session.current += 1;
-    setPrompt(null);
-    setHeld(null);
-    setUndo(null);
-    setPlace("select");
-    if (published) onPublishedRef.current();
-  }
+  }, [place, topKey]);
 
   function putBack(frame: Print, decision: SwipeUndo) {
     pinned.current.add(frame.id);
     passed.current.delete(frame.id);
+    posted.current.delete(frame.id);
     const next = restoreSwipe(deckRef.current, frame, decision);
     deckRef.current = next;
     setPrints(next);
-    setPrompt(null);
     setHeld(null);
     setUndo(null);
     undoRef.current = null;
@@ -258,31 +256,42 @@ export function LabDeck({
 
   function commit(verdict: SwipeVerdict) {
     const frame = deckRef.current[0];
-    if (!frame || !frame.developed || promptRef.current) return;
+    if (!frame || !frame.developed) return;
+    const text = verdict === "feed" ? draftRef.current.trim() : frame.caption;
+    const current = verdict === "feed" ? { ...frame, caption: text } : frame;
+    if (verdict === "feed") {
+      const deck = deckRef.current.slice();
+      deck[0] = current;
+      deckRef.current = deck;
+    }
     dropUndo();
     const result = commitSwipe(deckRef.current, verdict);
     if (!result) return;
-    pinned.current.delete(frame.id);
+    pinned.current.delete(current.id);
     deckRef.current = result.deck;
     setPrints(result.deck);
     setHeld(result.frame);
     setUndo(result.undo);
     undoRef.current = result.undo;
     heldRef.current = result.frame;
-    if (verdict === "pass") passed.current.add(frame.id);
+    if (verdict === "pass") passed.current.add(current.id);
+    if (verdict === "feed") posted.current.add(current.id);
     const ticket = session.current;
-    const task = postSwipe(frame.id, verdict)
+    const task = (async () => {
+      if (verdict === "feed" && text !== frame.caption.trim()) await updateCaption(current.id, text);
+      await postSwipe(current.id, verdict);
+    })()
       .then(() => {
         if (ticket === session.current && verdict === "feed") publishedCount.current += 1;
         return "posted" as const;
       })
       .catch((err: unknown) => {
-        if (undoRef.current?.id === frame.id) {
-          passed.current.delete(frame.id);
-          const next = restoreSwipe(deckRef.current, frame, result.undo);
+        if (undoRef.current?.id === current.id) {
+          passed.current.delete(current.id);
+          posted.current.delete(current.id);
+          const next = restoreSwipe(deckRef.current, current, result.undo);
           deckRef.current = next;
           setPrints(next);
-          setPrompt(null);
           setHeld(null);
           setUndo(null);
           undoRef.current = null;
@@ -291,8 +300,7 @@ export function LabDeck({
         }
         return "failed" as const;
       });
-    flightRef.current = { id: frame.id, done: task };
-    if (verdict === "feed") setPrompt(result.frame);
+    flightRef.current = { id: current.id, done: task };
   }
 
   async function undoSwipe() {
@@ -330,40 +338,8 @@ export function LabDeck({
     }
   }
 
-  async function skipCaption() {
-    const id = promptRef.current?.id ?? null;
-    setPrompt(null);
-    const pending = flightRef.current;
-    if (pending && pending.id === id) {
-      const status = await pending.done;
-      if (status !== "posted") return;
-    }
-    if (undoRef.current?.id === id && undoRef.current.verdict === "feed" && deckRef.current.length === 0) finish();
-  }
-
-  async function addCaption(frame: Print, caption: string) {
-    if (busyId) return;
-    setBusyId(frame.id);
-    setError("");
-    try {
-      const pending = flightRef.current;
-      if (pending && pending.id === frame.id) {
-        const status = await pending.done;
-        if (status !== "posted") return;
-      }
-      if (undoRef.current?.id !== frame.id) return;
-      await postSwipe(frame.id, "caption", caption);
-      setPrompt(null);
-      if (deckRef.current.length === 0) finish();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "That caption is locked.");
-    } finally {
-      setBusyId((current) => (current === frame.id ? null : current));
-    }
-  }
-
   useEffect(() => {
-    if (place !== "swipe" || prompt || prints.length > 0 || undo || undoing.current) return;
+    if (place !== "swipe" || prints.length > 0 || undo || undoing.current) return;
     const published = publishedCount.current > 0;
     publishedCount.current = 0;
     session.current += 1;
@@ -372,17 +348,16 @@ export function LabDeck({
     setUndo(null);
     setPlace("select");
     if (published) onPublishedRef.current();
-  }, [place, prompt, prints.length, undo]);
+  }, [place, prints.length, undo]);
 
   function openDevelop() {
     dropUndo();
     session.current += 1;
     publishedCount.current = 0;
-    const queue = readyRef.current.filter((print) => !passed.current.has(print.id));
+    const queue = readyRef.current.filter((print) => !passed.current.has(print.id) && !posted.current.has(print.id));
     if (queue.length === 0) return;
     deckRef.current = queue;
     setPrints(queue);
-    setPrompt(null);
     setHeld(null);
     setUndo(null);
     setError("");
@@ -392,6 +367,25 @@ export function LabDeck({
   function reloadSwipe() {
     setGradeAttempt((value) => value + 1);
     return loadRef.current();
+  }
+
+  const topId = prints[0]?.id ?? "";
+  if (topId !== draftId) {
+    const nextCaption = prints[0]?.caption ?? "";
+    setDraftId(topId);
+    setDraft(nextCaption);
+    draftRef.current = nextCaption;
+  }
+
+  function writeDraft(value: string) {
+    draftRef.current = value;
+    setDraft(value);
+  }
+
+  function postDraft(event: FormEvent) {
+    event.preventDefault();
+    if (!draftRef.current.trim()) return;
+    commit("feed");
   }
 
   if (place === "darkroom") {
@@ -427,16 +421,13 @@ export function LabDeck({
         {error ? <p className="error">{error}</p> : null}
         {readyCount > 0 ? (
           <div className="lab-ready">
-            <div className="sealed-frame" aria-hidden="true">
-              <span>Ready</span>
-            </div>
+            <button className="sealed-frame" type="button" data-develop-ready onClick={openDevelop}>
+              <span>Ready to Develop</span>
+            </button>
             <p className="lab-ready-count" data-ready-count={readyCount}>
               <span className="time">{readyCount}</span>
               <span>{readyCount === 1 ? "photo is ready" : "photos are ready"}</span>
             </p>
-            <button className="primary" type="button" data-develop-ready onClick={openDevelop}>
-              Develop
-            </button>
           </div>
         ) : (
           <div className="empty">
@@ -455,31 +446,31 @@ export function LabDeck({
   return (
     <PullRefresh data-screen="lab" data-lab-view="swipe" onRefresh={reloadSwipe}>
       {error ? <p className="error">{error}</p> : null}
-      <div className="lab-swipe" data-live="true" data-lab-swipe={prompt ? "caption" : frame ? "print" : "empty"}>
-        {prompt ? (
-          <>
-            <div className="lab-swipe-stage">
-              <div className="lab-swipe-well" data-lab-swipe="well">
-                <div className="lab-swipe-card" data-frame={prompt.id}>
-                  <Shot id={prompt.id} alt={prompt.caption.trim() || "Developed frame"} stamp={prompt.stamp} />
-                </div>
-              </div>
-            </div>
-            <CaptionPrompt
-              frame={prompt}
-              busy={busyId === prompt.id}
-              onSkip={() => void skipCaption()}
-              onAdd={(caption) => void addCaption(prompt, caption)}
-            />
-          </>
-        ) : frame ? (
-          <LivePrint frame={frame} next={next} onCommit={commit} />
-        ) : (
+      <div className="lab-swipe" data-live="true" data-lab-swipe={frame ? "print" : "empty"}>
+        {frame ? <LivePrint frame={frame} next={next} onCommit={commit} /> : (
           <div className="empty">
             <h2>No photo to swipe.</h2>
-            <p>When a photo is ready, Develop opens it here.</p>
+            <p>When a photo is ready, Ready to Develop opens it here.</p>
           </div>
         )}
+        {frame ? (
+          <form className="lab-swipe-caption" onSubmit={postDraft}>
+            <input
+              className="field"
+              maxLength={80}
+              placeholder="Caption?"
+              aria-label="Caption?"
+              data-caption={frame.id}
+              value={draft}
+              onChange={(event) => writeDraft(event.target.value)}
+            />
+            {frame.developed && draft.trim() ? (
+              <button className="lab-post" type="submit" data-post-caption>
+                Post
+              </button>
+            ) : null}
+          </form>
+        ) : null}
         {liveUndo ? (
           <button type="button" className="lab-undo-mini" data-undo-action={liveUndo.verdict} onClick={undoSwipe}>
             <span>Undo</span>
@@ -487,45 +478,6 @@ export function LabDeck({
         ) : null}
       </div>
     </PullRefresh>
-  );
-}
-
-function CaptionPrompt({
-  frame,
-  busy,
-  onSkip,
-  onAdd,
-}: {
-  frame: Print;
-  busy: boolean;
-  onSkip: () => void;
-  onAdd: (caption: string) => void;
-}) {
-  const [value, setValue] = useState(frame.caption);
-  const trimmed = value.trim();
-  const changed = trimmed.length > 0 && trimmed !== frame.caption.trim();
-  return (
-    <div className="lab-caption-prompt" role="dialog" aria-labelledby="caption-prompt-title">
-      <h2 id="caption-prompt-title">Add a caption?</h2>
-      <input
-        className="field"
-        maxLength={80}
-        placeholder="Caption, if you want one"
-        aria-label="Caption"
-        data-caption={frame.id}
-        value={value}
-        disabled={busy}
-        onChange={(event) => setValue(event.target.value)}
-      />
-      <button className="primary" type="button" data-skip-caption disabled={busy} onClick={onSkip}>
-        {busy ? "Sending…" : "Skip"}
-      </button>
-      {changed ? (
-        <button type="button" data-add-caption disabled={busy} onClick={() => onAdd(trimmed)}>
-          Add caption
-        </button>
-      ) : null}
-    </div>
   );
 }
 
@@ -639,7 +591,7 @@ function LivePrint({
               data-frame={frame.id}
               role="group"
               tabIndex={0}
-              aria-label={`${label}. Swipe right to send it to the feed. Swipe left to delete it.`}
+              aria-label={`${label}. Swipe right to send it to the feed. Swipe left to reject it.`}
               style={{ transform: `translate3d(${shown}px, 0, 0) rotate(${tilt}deg) scale(${dragging ? 1.02 : 1})` }}
               onPointerDown={down}
               onPointerMove={move}
@@ -665,7 +617,7 @@ function LivePrint({
                 Feed
               </span>
               <span className="lab-swipe-mark" data-verdict="pass" style={{ opacity: passFade }} aria-hidden="true">
-                Delete
+                Reject
               </span>
             </div>
           </>

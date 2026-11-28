@@ -205,6 +205,9 @@ h1.word button {
   line-height: 1.45;
   max-width: 34ch;
 }
+.lede[data-lede="review"] {
+  max-width: 46ch;
+}
 
 .scroll {
   flex: 1;
@@ -3084,7 +3087,7 @@ button.byline .byline-name { text-decoration: underline; text-underline-offset: 
   padding-bottom: 8px;
 }
 .lab-swipe[data-live="true"] .lab-swipe-stage {
-  width: min(100%, 340px);
+  width: min(100%, 340px, calc((100cqh - 156px) * 0.8));
   margin-inline: auto;
 }
 .lab-swipe[data-live="true"] .lab-swipe-well {
@@ -3094,10 +3097,26 @@ button.byline .byline-name { text-decoration: underline; text-underline-offset: 
   width: min(100%, 340px);
   margin: 12px auto 0;
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 8px;
 }
-.lab-swipe-caption .primary { margin-top: 0; }
+.lab-swipe-caption .field {
+  flex: 1;
+  min-width: 0;
+}
+.lab-post {
+  flex: none;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, #ffc27a, #ffb0d4);
+  color: #1a0820;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.lab-post:disabled { opacity: 0.72; }
 .lab-ready {
   display: flex;
   flex-direction: column;
@@ -3110,21 +3129,10 @@ button.byline .byline-name { text-decoration: underline; text-underline-offset: 
   margin: 0;
 }
 .lab-ready-count .time { margin: 0; font-size: 42px; }
-.lab-ready .primary { margin-top: 0; }
-.lab-caption-prompt {
-  width: min(100%, 340px);
-  margin: 12px auto 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+button.sealed-frame {
+  width: 100%;
+  text-align: center;
 }
-.lab-caption-prompt h2 {
-  margin: 0;
-  font-family: var(--serif);
-  font-weight: 500;
-  font-size: 20px;
-}
-.lab-caption-prompt .primary { margin-top: 0; }
 .lab-undo-mini {
   align-self: center;
   display: inline-flex;
