@@ -203,10 +203,7 @@ h1.word button {
   color: var(--muted);
   font-size: 12px;
   line-height: 1.45;
-  max-width: 34ch;
-}
-.lede[data-lede="review"] {
-  max-width: 46ch;
+  text-wrap: balance;
 }
 
 .scroll {

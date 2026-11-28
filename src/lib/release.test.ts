@@ -44,13 +44,14 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(
     [...RELEASE_NOTES],
     [
-      "A photo that hits zero stays until you keep or delete it, even after the app is closed.",
-      "A print you already developed, and have not kept or deleted, is in the darkroom.",
+      "The line under Re-Lapse runs the width of the phone, so more of each tab fits when you open it.",
     ],
   );
   const notes = RELEASE_NOTES.join("\n");
   const lower = notes.toLowerCase();
   for (const older of [
+    "A photo that hits zero stays until you keep or delete it, even after the app is closed.",
+    "A print you already developed, and have not kept or deleted, is in the darkroom.",
     "Close out a timecapsule once it is back.",
     "The frames you kept go on the feed and into a gallery, and it leaves the list.",
     "How To is gone from You. Feature Walkthrough is the tour.",
