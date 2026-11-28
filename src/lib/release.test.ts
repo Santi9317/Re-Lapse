@@ -44,8 +44,7 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(
     [...RELEASE_NOTES],
     [
-      "On the back is centered.",
-      "The signatures sample flips itself: a blue ring, the note, then the front.",
+      "Keepsakes says to put your art in the Gallery it deserves, or to open and seal a timecapsule.",
     ],
   );
   const notes = RELEASE_NOTES.join("\n");
