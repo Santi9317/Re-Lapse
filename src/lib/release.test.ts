@@ -44,16 +44,18 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(
     [...RELEASE_NOTES],
     [
-      "The walk says the shutter button takes the picture. It develops, and then you send it to the Feed.",
-      "The walk says to double-tap the screen, or tap the flip button, to swap cameras.",
-      "A ready photo can be swiped right to the Feed or left to reject it.",
-      "Daylight and Night are optimized filters on top of the Disposable 400 filter.",
-      "After Keepsakes, the walk explains a gallery and a timecapsule.",
+      "The walk starts in Darkroom, while a photo waits.",
+      "Ready to Develop is three screens: the photo, a swipe right to the Feed, and a swipe left to reject.",
     ],
   );
   const notes = RELEASE_NOTES.join("\n");
   const lower = notes.toLowerCase();
   for (const older of [
+    "The walk says the shutter button takes the picture. It develops, and then you send it to the Feed.",
+    "The walk says to double-tap the screen, or tap the flip button, to swap cameras.",
+    "A ready photo can be swiped right to the Feed or left to reject it.",
+    "Daylight and Night are optimized filters on top of the Disposable 400 filter.",
+    "After Keepsakes, the walk explains a gallery and a timecapsule.",
     "Tap Re-Lapse on Shoot for a line of inspiration.",
     "The line under Re-Lapse runs the width of the phone, so more of each tab fits when you open it.",
     "A photo that hits zero stays until you keep or delete it, even after the app is closed.",

@@ -17,8 +17,10 @@ export type FeatureWalkStep = {
     | "flip"
     | "own"
     | "counter"
-    | "review"
     | "darkroom"
+    | "review"
+    | "accept"
+    | "reject"
     | "lab"
     | "feed"
     | "emoji"
@@ -78,18 +80,32 @@ export const FEATURE_WALK: readonly FeatureWalkStep[] = [
     line: "400 is the disposable style of your camera. The number after the dot is how many frames this camera has captured.",
   },
   {
-    id: "review",
-    tab: "lab",
-    kicker: "Lab",
-    title: "Ready to Develop",
-    line: "One photo is ready on the Lab page. Swipe right to send it to the Feed, or swipe left to reject it.",
-  },
-  {
     id: "darkroom",
     tab: "lab",
     kicker: "Darkroom",
     title: "While it waits",
     line: "The frame waits in Darkroom. Daylight and Night are optimized filters for those conditions, added on top of the Disposable 400 filter.",
+  },
+  {
+    id: "review",
+    tab: "lab",
+    kicker: "Lab",
+    title: "Ready to Develop",
+    line: "One photo is ready on the Lab page.",
+  },
+  {
+    id: "accept",
+    tab: "lab",
+    kicker: "Lab",
+    title: "Ready to Develop",
+    line: "Swipe right to send it to the Feed...",
+  },
+  {
+    id: "reject",
+    tab: "lab",
+    kicker: "Lab",
+    title: "Ready to Develop",
+    line: "...or swipe left to reject it.",
   },
   {
     id: "lab",
@@ -164,10 +180,13 @@ export function walkHighlights(id: FeatureWalkStep["id"]): readonly WalkHighligh
       return ["load"];
     case "counter":
       return ["counter"];
-    case "review":
-      return ["ready"];
     case "darkroom":
       return ["chemistry"];
+    case "review":
+      return ["ready"];
+    case "accept":
+    case "reject":
+      return [];
     case "lab":
       return ["develop"];
     case "recap":
@@ -211,12 +230,12 @@ export function signatureSampleBeat(tick: number): SignatureSampleBeat {
 
 export type LabReviewBeat = "ready" | "accept" | "reject";
 
-/** The Lab page with a photo ready to develop, then a swipe to accept, then a swipe to reject. */
-export function labReviewBeat(tick: number): LabReviewBeat {
-  const phase = ((Math.floor(tick) % 3) + 3) % 3;
-  if (phase === 0) return "ready";
-  if (phase === 1) return "accept";
-  return "reject";
+/** The sample a Ready to Develop screen shows. Other steps show none. */
+export function labReviewSample(id: FeatureWalkStep["id"]): LabReviewBeat | null {
+  if (id === "review") return "ready";
+  if (id === "accept") return "accept";
+  if (id === "reject") return "reject";
+  return null;
 }
 
 export type LabSampleBeat = "wait" | "bath" | "ready";

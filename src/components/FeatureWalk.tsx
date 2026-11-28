@@ -5,10 +5,11 @@ import {
   FEATURE_WALK,
   SIGNATURE_SAMPLE_MS,
   WALK_SAMPLE_PHOTO,
-  labReviewBeat,
+  labReviewSample,
   signatureSampleBeat,
   walkHighlights,
   type FeatureWalkStep,
+  type LabReviewBeat,
   type WalkHighlight,
 } from "@/lib/walkthrough";
 
@@ -27,8 +28,7 @@ export function FeatureWalk({
   const step = FEATURE_WALK[index] ?? FEATURE_WALK[0];
   const last = index >= FEATURE_WALK.length - 1;
   const signatureBeat = signatureSampleBeat(sampleTick);
-  const reviewBeat = labReviewBeat(sampleTick);
-  const playing = step.id === "signatures" || step.id === "review";
+  const playing = step.id === "signatures";
 
   useEffect(() => {
     onStep?.(step.id);
@@ -53,7 +53,7 @@ export function FeatureWalk({
     <div className="feature-walk" data-feature-walk data-step={step.id} role="dialog" aria-modal="true" aria-label="Feature walkthrough">
       <p className="kicker">{step.kicker}</p>
       <h2>{step.title}</h2>
-      <WalkSample stepId={step.id} photo={photo} signatureBeat={signatureBeat} reviewBeat={reviewBeat} />
+      <WalkSample stepId={step.id} photo={photo} signatureBeat={signatureBeat} />
       <p>{step.line}</p>
       <button className="primary" type="button" data-feature-walk-next onClick={next}>
         {last ? "Done" : "Next"}
@@ -70,18 +70,17 @@ function WalkSample({
   stepId,
   photo,
   signatureBeat,
-  reviewBeat,
 }: {
   stepId: FeatureWalkStep["id"];
   photo: string;
   signatureBeat: ReturnType<typeof signatureSampleBeat>;
-  reviewBeat: ReturnType<typeof labReviewBeat>;
 }) {
   const highlights = walkHighlights(stepId);
+  const reviewBeat = labReviewSample(stepId);
   if (stepId === "shoot" || stepId === "flip" || stepId === "own" || stepId === "counter") {
     return <ShootWalkSample photo={photo} highlights={highlights} />;
   }
-  if (stepId === "review") return <LabReviewWalkSample photo={photo} beat={reviewBeat} highlights={highlights} />;
+  if (reviewBeat) return <LabReviewWalkSample photo={photo} beat={reviewBeat} highlights={highlights} />;
   if (stepId === "darkroom") return <DarkroomWalkSample photo={photo} highlights={highlights} />;
   if (stepId === "lab") return <LabWalkSample photo={photo} highlights={highlights} />;
   if (stepId === "feed") return null;
@@ -158,7 +157,7 @@ function LabReviewWalkSample({
   highlights,
 }: {
   photo: string;
-  beat: ReturnType<typeof labReviewBeat>;
+  beat: LabReviewBeat;
   highlights: readonly WalkHighlight[];
 }) {
   if (beat === "ready") {
