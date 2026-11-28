@@ -1,7 +1,9 @@
 {
-  "version": "1.84.13",
+  "version": "1.84.14",
   "notes": [
-    "Keepsakes says to put your art in the Gallery it deserves, or to open and seal a timecapsule."
+    "Shoot no longer shows the DISPOSABLE label.",
+    "The flip button shows a flip emoji and still flips the camera.",
+    "Tap the counter to read what 400 and the frame number mean."
   ],
   "icon": "0e6210f1bd3191d086e7c4deb1bb920768940cbf227f6f962125f415635d7665",
   "previousIcon": "0e6210f1bd3191d086e7c4deb1bb920768940cbf227f6f962125f415635d7665"

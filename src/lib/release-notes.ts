@@ -5,7 +5,9 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "Keepsakes says to put your art in the Gallery it deserves, or to open and seal a timecapsule.",
+  "Shoot no longer shows the DISPOSABLE label.",
+  "The flip button shows a flip emoji and still flips the camera.",
+  "Tap the counter to read what 400 and the frame number mean.",
 ] as const;
 
 export type PublishedRelease = {
