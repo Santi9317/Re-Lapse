@@ -19,13 +19,13 @@ export const FEATURE_WALK: readonly FeatureWalkStep[] = [
     id: "feed",
     kicker: "Feed",
     title: "The Feed",
-    line: "Photos people develop show up here. A frame stays up for a week, then it lapses.",
+    line: "Shared photos show up here. Frames stay live for a week, then they lapse.",
   },
   {
     id: "emoji",
-    kicker: "Emoji",
+    kicker: "Emoji Stickers",
     title: "On a frame",
-    line: "Double-tap a frame to add an emoji. Hold it down to drag it. Tap yours, then Remove, to take it off. Newly added emojis glow blue.",
+    line: "Double tap a frame to react with an emoji. Tap the emoji once to see details. Hold it down and drag it to move. Newly added emojis glow blue.",
   },
   {
     id: "signatures",

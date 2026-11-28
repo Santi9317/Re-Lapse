@@ -5,8 +5,9 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "A photo you swipe left cannot be posted until undo brings it back.",
-  "The walk says the Feed, emojis, and signatures once each.",
+  "While the walk is open, only the Feed tab is highlighted.",
+  "The Feed step says shared photos stay live for a week.",
+  "Emoji stickers say how to react, look, and move.",
 ] as const;
 
 export type PublishedRelease = {

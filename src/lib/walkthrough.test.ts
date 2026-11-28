@@ -11,13 +11,15 @@ test("the walk is the feed, then emojis, then signatures", () => {
   const [feed, emoji, signatures] = FEATURE_WALK;
   assert.equal(feed?.title, "The Feed");
   assert.equal(feed?.title.includes("Frames from this link"), false);
-  assert.match(feed?.line ?? "", /show up here/);
+  assert.equal(feed?.line, "Shared photos show up here. Frames stay live for a week, then they lapse.");
   assert.equal(/emoji|signature|flip|glow/i.test(feed?.line ?? ""), false);
 
-  assert.match(emoji?.line ?? "", /Double-tap a frame to add an emoji/);
-  assert.match(emoji?.line ?? "", /Hold it down to drag it/);
-  assert.match(emoji?.line ?? "", /Tap yours, then Remove, to take it off/);
-  assert.match(emoji?.line ?? "", /Newly added emojis glow blue/);
+  assert.equal(emoji?.kicker, "Emoji Stickers");
+  assert.equal(emoji?.title, "On a frame");
+  assert.equal(
+    emoji?.line,
+    "Double tap a frame to react with an emoji. Tap the emoji once to see details. Hold it down and drag it to move. Newly added emojis glow blue.",
+  );
   assert.equal(/flip|signature|\bback\b/i.test(emoji?.line ?? ""), false);
 
   assert.match(signatures?.line ?? "", /Tap once to flip the frame and write on the back/);
@@ -78,6 +80,12 @@ test("the walk is a sample, not a standing tip, and the menu can start it", () =
   assert.match(app, /data-walk-step/);
   assert.match(css, /data-walk-step="feed"/);
   assert.match(css, /data-nav="feed"/);
+  assert.match(css, /\.phone\[data-walk-step\] \.nav button\[aria-pressed="true"\]:not\(\[data-nav="feed"\]\)/);
+  assert.match(
+    css,
+    /\.feature-walk\[data-step="feed"\] h2,\s*\.feature-walk\[data-step="emoji"\] h2 \{[^}]*text-align:\s*center/,
+  );
+  assert.match(css, /\.feature-walk\[data-step="emoji"\] \.kicker \{[^}]*text-transform:\s*none/);
   assert.match(css, /\.feature-walk-frame\[data-sample-unread="true"\]/);
   assert.match(css, /\.feature-walk-emoji/);
   assert.match(css, /\.sheet-notes \{[^}]*overflow-y:\s*auto/);
