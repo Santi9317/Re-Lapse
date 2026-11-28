@@ -44,12 +44,14 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(
     [...RELEASE_NOTES],
     [
-      "A frame you turned over shows the photo again once it scrolls out of view.",
+      "Flip sits to the right of the shutter, in line with the flash.",
+      "The counter says this is the Disposable 400, and how many shots this camera has taken.",
     ],
   );
   const notes = RELEASE_NOTES.join("\n");
   const lower = notes.toLowerCase();
   for (const older of [
+    "A frame you turned over shows the photo again once it scrolls out of view.",
     "The feed says a frame stays up for a week, then it lapses.",
     "Artist Recap is the title. Swipe a frame aside for the next one.",
     "New notes and new reactions in the recap are on your photos.",

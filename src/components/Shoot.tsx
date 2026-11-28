@@ -669,21 +669,22 @@ export function Shoot({
               onClick={() => void snap()}
             />
           </div>
-          <span className="lamp-slot" aria-hidden="true" />
+          {mode === "live" ? (
+            <button
+              className="ghost flip"
+              type="button"
+              aria-label="Flip camera"
+              onClick={() => setFacing((side) => (side === "environment" ? "user" : "environment"))}
+            >
+              <span aria-hidden="true">🔄</span>
+            </button>
+          ) : (
+            <span className="lamp-slot" aria-hidden="true" />
+          )}
         </div>
         <button className="ghost" type="button" onClick={() => rollInput.current?.click()}>
           Load a frame
         </button>
-        {mode === "live" ? (
-          <button
-            className="ghost flip"
-            type="button"
-            aria-label="Flip camera"
-            onClick={() => setFacing((side) => (side === "environment" ? "user" : "environment"))}
-          >
-            <span aria-hidden="true">🔄</span>
-          </button>
-        ) : null}
       </div>
       {counterOpen ? <CounterNote reading={formatShootCounter(frames)} onClose={closeCounter} /> : null}
       <input

@@ -663,10 +663,14 @@ h1.word button {
   background: rgba(255, 176, 106, 0.1);
 }
 .flip {
-  position: absolute;
-  right: 0;
-  bottom: 0;
+  position: relative;
   z-index: 3;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
   font-size: 20px;
   letter-spacing: 0;
   text-transform: none;

@@ -9,19 +9,15 @@ test("the counter names Disposable 400 and the frames this camera has sent", () 
   assert.equal(formatShootCounter(0), "400 · 00");
   assert.equal(formatShootCounter(1), "400 · 01");
   assert.equal(formatShootCounter(12), "400 · 12");
-  assert.match(COUNTER_STOCK_LINE, /Disposable 400/);
-  assert.match(COUNTER_STOCK_LINE, /RE-LAPSE 400/);
-  assert.match(COUNTER_STOCK_LINE, /does not change/);
-  assert.match(COUNTER_STOCK_LINE, /does not run out/);
-  assert.match(COUNTER_FRAMES_LINE, /how many frames this camera has sent/);
-  assert.match(COUNTER_FRAMES_LINE, /starts at 00/);
-  assert.match(COUNTER_FRAMES_LINE, /shutter/);
-  assert.match(COUNTER_FRAMES_LINE, /frame you load/);
-  assert.match(COUNTER_FRAMES_LINE, /does not send is not counted/);
-  const invented = /iso\b|remaining|exposures left|27/i;
-  assert.equal(invented.test(COUNTER_STOCK_LINE), false);
-  assert.equal(invented.test(COUNTER_FRAMES_LINE), false);
-  assert.equal(/\blab\b/i.test(`${COUNTER_STOCK_LINE} ${COUNTER_FRAMES_LINE}`), false);
+  assert.equal(COUNTER_STOCK_LINE, "This is the Disposable 400. The roll never runs out.");
+  assert.equal(
+    COUNTER_FRAMES_LINE,
+    "The number after the dot is how many shots this camera has taken in its lifetime.",
+  );
+  const note = `${COUNTER_STOCK_LINE} ${COUNTER_FRAMES_LINE}`;
+  assert.equal(/RE-LAPSE 400|profile photo|loaded frame|from the shutter/i.test(note), false);
+  assert.equal(/iso\b|remaining|exposures left|27/i.test(note), false);
+  assert.equal(/\blab\b/i.test(note), false);
 });
 
 test("shoot drops the stock label, flips with an emoji, and opens the counter note", () => {
@@ -62,4 +58,13 @@ test("the flash button is a little bigger and sits left of the shutter", () => {
   assert.match(lamp, /width:\s*40px/);
   assert.match(lamp, /height:\s*40px/);
   assert.match(shoot, /width="18" height="18"/);
+  const controls = shoot.slice(shoot.indexOf('className="shutter-row"'), shoot.indexOf("Load a frame"));
+  const shutterAt = controls.indexOf('className="shutter"');
+  const flipAt = controls.indexOf('className="ghost flip"');
+  assert.ok(shutterAt > controls.indexOf('className="lamp"'));
+  assert.ok(flipAt > shutterAt);
+  const flipCss = css.slice(css.indexOf(".flip {"), css.indexOf(".shoot-error"));
+  assert.match(flipCss, /width:\s*40px/);
+  assert.match(flipCss, /height:\s*40px/);
+  assert.equal(/position:\s*absolute/.test(flipCss), false);
 });
