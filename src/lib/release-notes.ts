@@ -5,8 +5,8 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "The walk starts in Darkroom, while a photo waits.",
-  "Ready to Develop is three screens: the photo, a swipe right to the Feed, and a swipe left to reject.",
+  "The waiting step says a frame waits, and Darkroom can add Daylight or Night on the Disposable 400 filter.",
+  "The walk no longer has a separate Develop step.",
 ] as const;
 
 export type PublishedRelease = {

@@ -82,7 +82,6 @@ function WalkSample({
   }
   if (reviewBeat) return <LabReviewWalkSample photo={photo} beat={reviewBeat} highlights={highlights} />;
   if (stepId === "darkroom") return <DarkroomWalkSample photo={photo} highlights={highlights} />;
-  if (stepId === "lab") return <LabWalkSample photo={photo} highlights={highlights} />;
   if (stepId === "feed") return null;
   if (stepId === "emoji") {
     return (
@@ -205,23 +204,6 @@ function DarkroomWalkSample({ photo, highlights }: { photo: string; highlights: 
             <span>Night</span>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function LabWalkSample({ photo, highlights }: { photo: string; highlights: readonly WalkHighlight[] }) {
-  return (
-    <div className="feature-walk-lab" data-sample-photo data-lab-sample aria-hidden="true">
-      <p className="feature-walk-switch">Darkroom</p>
-      <div className="feature-walk-ready">
-        <img src={photo} alt="" draggable={false} />
-        <p className="feature-walk-ready-count">
-          <span>1</span> photo is ready
-        </p>
-        <span className="primary" data-walk-control="develop" data-lit={lit(highlights, "develop")}>
-          Develop
-        </span>
       </div>
     </div>
   );
