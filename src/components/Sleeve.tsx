@@ -93,9 +93,7 @@ export function Sleeve({ onFeatureWalk, homeTick = 0 }: { onFeatureWalk?: () => 
 
   return (
     <div className="sleeve" role="dialog" aria-modal="true" aria-label={title} data-sleeve-panel={panel}>
-      <button ref={backRef} className="ghost back" type="button" onClick={() => setPanel(panel === "menu" ? null : "menu")}>
-        {panel === "menu" ? "← Profile" : "← Menu"}
-      </button>
+      <div className="sleeve-scroll">
       {panel === "menu" ? (
         <div className="sleeve-list">
           <button type="button" data-sleeve-item="version" onClick={() => setPanel("version")}>
@@ -188,6 +186,12 @@ export function Sleeve({ onFeatureWalk, homeTick = 0 }: { onFeatureWalk?: () => 
           ) : null}
         </div>
       ) : null}
+      </div>
+      <div className="screen-dock">
+        <button ref={backRef} className="ghost back" type="button" onClick={() => setPanel(panel === "menu" ? null : "menu")}>
+          {panel === "menu" ? "← Profile" : "← Menu"}
+        </button>
+      </div>
     </div>
   );
 }

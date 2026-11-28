@@ -342,7 +342,27 @@ export function Profile({
   return (
     <div className="profile-screen" data-screen="profile" data-mode={mode}>
       <Sleeve onFeatureWalk={onFeatureWalk} homeTick={homeTick} />
-      <PullRefresh onRefresh={refreshYou}>
+      <PullRefresh
+        onRefresh={refreshYou}
+        dock={
+          mode === "arrange" ? (
+            <button
+              className="ghost back"
+              type="button"
+              onClick={() => {
+                setIndex(0);
+                setMode("page");
+              }}
+            >
+              ← Profile
+            </button>
+          ) : mode === "edit" && profileReady(profile) ? (
+            <button className="ghost back" type="button" onClick={discardEdit}>
+              ← Profile
+            </button>
+          ) : null
+        }
+      >
       {formError ? <p className="error">{formError}</p> : null}
       {mode === "page" ? (
         <ProfilePage
@@ -379,7 +399,6 @@ export function Profile({
           onTypedHint={setTypedHint}
           onChoose={chooseEmoji}
           onFile={(file) => void onPortraitFile(file)}
-          onBack={discardEdit}
           onSave={(event) => void onSave(event)}
           busy={saving}
         />
@@ -678,7 +697,6 @@ function ProfileEditor({
   onTypedHint,
   onChoose,
   onFile,
-  onBack,
   onSave,
   busy,
 }: {
@@ -696,7 +714,6 @@ function ProfileEditor({
   onTypedHint: (value: string) => void;
   onChoose: (emoji: string) => void;
   onFile: (file: File | undefined) => void;
-  onBack: () => void;
   onSave: (event: FormEvent) => void;
   busy: boolean;
 }) {
@@ -710,11 +727,7 @@ function ProfileEditor({
 
   return (
     <form className="profile-form" onSubmit={onSave}>
-      {saved ? (
-        <button className="ghost back" type="button" onClick={onBack}>
-          ← Profile
-        </button>
-      ) : (
+      {saved ? null : (
         <p className="fine">Anyone on the feed can open this. A name, a photo, and three emojis that describe you.</p>
       )}
       <IdentityCard
@@ -900,9 +913,6 @@ function StripArranger({
 
   return (
     <>
-      <button className="ghost back" type="button" onClick={onDone}>
-        ← Profile
-      </button>
       <h2 className="section">The strip</h2>
       <p className="fine">
         Up to {CAROUSEL_LIMIT} frames. The first one plays first. {ids.length} of {CAROUSEL_LIMIT} chosen.
@@ -1118,10 +1128,15 @@ export function GuestProfile({
   }
 
   return (
-    <PullRefresh data-screen="guest-profile" onRefresh={() => loadRef.current()}>
-      <button className="ghost back" type="button" onClick={onBack}>
-        ← Back
-      </button>
+    <PullRefresh
+      data-screen="guest-profile"
+      onRefresh={() => loadRef.current()}
+      dock={
+        <button className="ghost back" type="button" onClick={onBack}>
+          ← Back
+        </button>
+      }
+    >
       {error ? <p className="error">{error}</p> : null}
       {profile ? (
         <>

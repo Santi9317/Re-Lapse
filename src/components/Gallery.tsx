@@ -222,10 +222,16 @@ export function Gallery({
 
   if (!detail) {
     return (
-      <PullRefresh data-screen="gallery" data-place={place} onRefresh={() => loadRef.current()}>
-        <button className="ghost back" type="button" onClick={onBack}>
-          ← {backLabel}
-        </button>
+      <PullRefresh
+        data-screen="gallery"
+        data-place={place}
+        onRefresh={() => loadRef.current()}
+        dock={
+          <button className="ghost back" type="button" onClick={onBack}>
+            ← {backLabel}
+          </button>
+        }
+      >
         {error ? <p className="error">{error}</p> : <p className="fine">Opening the gallery.</p>}
       </PullRefresh>
     );
@@ -250,10 +256,12 @@ export function Gallery({
       data-owner={owner ? "yes" : "no"}
       data-editing={canEdit ? "yes" : "no"}
       onRefresh={() => loadRef.current()}
+      dock={
+        <button className="ghost back" type="button" onClick={onBack}>
+          ← {backLabel}
+        </button>
+      }
     >
-      <button className="ghost back" type="button" onClick={onBack}>
-        ← {backLabel}
-      </button>
       {canEdit ? (
         <>
           <label className="fine gallery-label" htmlFor="gallery-title">

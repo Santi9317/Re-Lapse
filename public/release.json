@@ -1,7 +1,8 @@
 {
-  "version": "1.85.0",
+  "version": "1.85.1",
   "notes": [
-    "This is 1.85.0. The walk through every tab is more than a patch."
+    "The home line says photos are cooking, and to develop at zero or open the darkroom.",
+    "The date stamp is smaller and centered at the bottom. Back stays there while you scroll."
   ],
   "icon": "0e6210f1bd3191d086e7c4deb1bb920768940cbf227f6f962125f415635d7665",
   "previousIcon": "0e6210f1bd3191d086e7c4deb1bb920768940cbf227f6f962125f415635d7665"
