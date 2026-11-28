@@ -5,8 +5,7 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "The home line says photos are cooking, and to develop at zero or open the darkroom.",
-  "The date stamp is smaller and centered at the bottom. Back stays there while you scroll.",
+  "The flash button is a little bigger and sits to the left of the shutter.",
 ] as const;
 
 export type PublishedRelease = {

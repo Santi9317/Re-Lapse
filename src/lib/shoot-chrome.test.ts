@@ -46,3 +46,20 @@ test("shoot drops the stock label, flips with an emoji, and opens the counter no
   const handoff = shoot.slice(shoot.indexOf("async function handoff"), shoot.indexOf("async function snap"));
   assert.match(handoff, /await sendPhoto\([\s\S]*noteFrame\(\)/);
 });
+
+test("the flash button is a little bigger and sits left of the shutter", () => {
+  const shoot = readFileSync(new URL("../components/Shoot.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const meta = shoot.slice(shoot.indexOf('className="vf-meta"'), shoot.indexOf("className=\"tape\""));
+  assert.equal(meta.includes('className="lamp"'), false);
+  const row = shoot.slice(shoot.indexOf('className="shutter-row"'), shoot.indexOf('className="shutter"'));
+  assert.match(row, /className="lamp"/);
+  assert.match(row, /aria-pressed=\{lamp\}/);
+  assert.match(row, /aria-label=\{lamp \? "Flash on" : "Flash off"\}/);
+  assert.match(row, /setLamp\(\(on\) => !on\)/);
+  assert.match(row, /<FlashMark on=\{lamp\} \/>/);
+  const lamp = css.slice(css.indexOf(".lamp {"), css.indexOf(".lamp[aria-pressed"));
+  assert.match(lamp, /width:\s*40px/);
+  assert.match(lamp, /height:\s*40px/);
+  assert.match(shoot, /width="18" height="18"/);
+});
