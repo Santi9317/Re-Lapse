@@ -32,36 +32,101 @@ export type RecapPhoto = {
   marks: string[];
 };
 
+/** One of your photos that picked up a new note or reaction since the last look. */
+export type RecapHit = {
+  id: string;
+  caption: string;
+  image: string;
+  addedAt: number;
+  notes: number;
+  reactions: number;
+  marks: string[];
+};
+
 export type RecapDeck = {
   photos: RecapPhoto[];
   notes: number;
   reactions: number;
+  /** Your photos with a new note or reaction. Empty means the wrap slide stays away. */
+  yours: RecapHit[];
 };
 
 function fresh(at: number, seenAt: number): boolean {
   return Number.isFinite(at) && at > seenAt;
 }
 
+/** How far a recap card must travel before it leaves for the next one. */
+export const RECAP_SWIPE_PX = 64;
+
+/**
+ * These parts of a frame own the pointer: a sticker, who placed it, the emoji
+ * picker, and the notes on the back. A swipe starts on the photo itself.
+ */
+export const RECAP_FRAME_GESTURE =
+  ".sticker, .sticker-slip, .emoji-compose, .emoji-keyboard, .frame-notes, .frame-note-fresh, .frame-turn, .print-actions, .quick-sticker, input, textarea";
+
+export function recapGestureOwns(target: { closest: (selector: string) => unknown } | null): boolean {
+  if (!target) return false;
+  return Boolean(target.closest(RECAP_FRAME_GESTURE));
+}
+
+/**
+ * Left, past the line, moves on to the next card. Right moves back, except on the first card.
+ * A short drag, or one that is more vertical than sideways, stays put.
+ */
+export function recapSwipe(dx: number, dy: number, index: number): -1 | 1 | 0 {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(index)) return 0;
+  if (Math.abs(dx) <= RECAP_SWIPE_PX || Math.abs(dx) <= Math.abs(dy)) return 0;
+  if (dx < 0) return 1;
+  if (index <= 0) return 0;
+  return -1;
+}
+
+/** The notes slide shows only when one of your photos has a new note or reaction. */
+export function recapWrap(deck: { yours: readonly unknown[] }): boolean {
+  return deck.yours.length > 0;
+}
+
 /**
  * What landed after the last look.
- * A frame this camera took does not get a card. A note or reaction this
- * camera wrote does not count. The first look has no earlier visit, so
- * nothing is new. Photos run oldest first, then the wrap-up is separate.
+ * A frame this camera took does not get a card. Notes and reactions count
+ * only on frames this camera posted, and a note or reaction this camera
+ * wrote does not count. Those photos are `yours`. The first look has no
+ * earlier visit, so nothing is new. Photos run oldest first, then the
+ * wrap-up is separate, and it stays away when `yours` is empty.
  */
 export function buildRecap(items: readonly RecapSource[], seenAt: number | null): RecapDeck | null {
   if (seenAt == null || !Number.isFinite(seenAt)) return null;
   const photos: RecapPhoto[] = [];
+  const yours: RecapHit[] = [];
   let notes = 0;
   let reactions = 0;
   for (const item of items) {
     const marks: string[] = [];
+    let photoNotes = 0;
+    let photoReactions = 0;
     for (const note of item.notes) {
-      if (!note.mine && fresh(note.at, seenAt)) notes += 1;
+      if (!item.mine || note.mine || !fresh(note.at, seenAt)) continue;
+      notes += 1;
+      photoNotes += 1;
     }
     for (const reaction of item.reactions) {
       if (reaction.mine || !fresh(reaction.at, seenAt)) continue;
-      reactions += 1;
       if (reaction.emoji) marks.push(reaction.emoji);
+      if (!item.mine) continue;
+      reactions += 1;
+      photoReactions += 1;
+    }
+    if (item.mine && (photoNotes > 0 || photoReactions > 0)) {
+      yours.push({
+        id: item.id,
+        caption: item.caption,
+        image: item.image,
+        addedAt: item.addedAt,
+        notes: photoNotes,
+        reactions: photoReactions,
+        marks,
+      });
     }
     if (!item.mine && fresh(item.addedAt, seenAt)) {
       photos.push({
@@ -77,8 +142,17 @@ export function buildRecap(items: readonly RecapSource[], seenAt: number | null)
     }
   }
   photos.sort((a, b) => a.addedAt - b.addedAt || a.id.localeCompare(b.id));
-  if (photos.length === 0 && notes === 0 && reactions === 0) return null;
-  return { photos, notes, reactions };
+  yours.sort((a, b) => a.addedAt - b.addedAt || a.id.localeCompare(b.id));
+  if (photos.length === 0 && yours.length === 0) return null;
+  return { photos, notes, reactions, yours };
+}
+
+/** A short line for one of your photos: the new notes, the new reactions, or both. */
+export function recapHitLine(notes: number, reactions: number): string {
+  const parts: string[] = [];
+  if (notes > 0) parts.push(recapTally(notes, "note", "notes").label);
+  if (reactions > 0) parts.push(recapTally(reactions, "reaction", "reactions").label);
+  return parts.join(" · ");
 }
 
 export function recapTally(count: number, singular: string, plural: string): { count: number; label: string } {
@@ -132,15 +206,26 @@ export function workshopSources(now: number): RecapSource[] {
       mine: true,
       addedAt: now - 30 * 60 * 1000,
       sortAt: now - 30 * 60 * 1000,
-      notes: [{ mine: true, at: now - 10 * 60 * 1000 }],
-      reactions: [{ mine: true, at: now - 8 * 60 * 1000, emoji: "✨" }],
+      notes: [
+        { mine: false, at: now - 50 * 60 * 1000 },
+        { mine: false, at: now - 28 * 60 * 1000 },
+        { mine: false, at: now - 14 * 60 * 1000 },
+        { mine: true, at: now - 10 * 60 * 1000 },
+      ],
+      reactions: [
+        { mine: false, at: now - 46 * 60 * 1000, emoji: "🌙" },
+        { mine: false, at: now - 32 * 60 * 1000, emoji: "💛" },
+        { mine: false, at: now - 18 * 60 * 1000, emoji: "🔥" },
+        { mine: false, at: now - 11 * 60 * 1000, emoji: "👀" },
+        { mine: true, at: now - 8 * 60 * 1000, emoji: "✨" },
+      ],
     },
   ];
 }
 
 export function workshopDeck(now: number): RecapDeck {
   const deck = buildRecap(workshopSources(now), now - 7 * 24 * 60 * 60 * 1000);
-  if (!deck) return { photos: [], notes: 0, reactions: 0 };
+  if (!deck) return { photos: [], notes: 0, reactions: 0, yours: [] };
   return deck;
 }
 

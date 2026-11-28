@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { buildRecap, recapTally, workshopDeck, type RecapSource } from "./feed-recap.ts";
+import {
+  buildRecap,
+  RECAP_SWIPE_PX,
+  recapGestureOwns,
+  recapHitLine,
+  recapSwipe,
+  recapTally,
+  recapWrap,
+  workshopDeck,
+  type RecapSource,
+} from "./feed-recap.ts";
 
 const hour = 60 * 60 * 1000;
 
@@ -42,7 +52,7 @@ test("a frame, note, or reaction from this camera does not count", () => {
   assert.equal(quiet, null);
 });
 
-test("new frames run oldest first, and notes and reactions add up across frames", () => {
+test("new frames run oldest first, and the wrap counts notes and reactions on your photos", () => {
   const deck = buildRecap(
     [
       frame({
@@ -81,11 +91,34 @@ test("new frames run oldest first, and notes and reactions add up across frames"
     ["earlier", "later"],
   );
   assert.deepEqual(deck.photos[0]?.marks, ["🌙"]);
-  assert.equal(deck.notes, 3);
-  assert.equal(deck.reactions, 3);
+  assert.equal(deck.notes, 1);
+  assert.equal(deck.reactions, 1);
+  assert.equal(recapWrap(deck), true);
+  assert.deepEqual(
+    deck.yours.map((photo) => photo.id),
+    ["mine"],
+  );
+  assert.equal(deck.yours[0]?.notes, 1);
+  assert.equal(deck.yours[0]?.reactions, 1);
 });
 
-test("notes and reactions alone still open a recap, with no photo cards", () => {
+test("new frames alone leave the notes slide away", () => {
+  const deck = buildRecap(
+    [frame({ id: "a", addedAt: 200, notes: [{ mine: false, at: 210 }], reactions: [{ mine: false, at: 220, emoji: "🔥" }] })],
+    100,
+  );
+  assert.ok(deck);
+  assert.deepEqual(
+    deck.photos.map((photo) => photo.id),
+    ["a"],
+  );
+  assert.equal(deck.notes, 0);
+  assert.equal(deck.reactions, 0);
+  assert.deepEqual(deck.yours, []);
+  assert.equal(recapWrap(deck), false);
+});
+
+test("notes and reactions on someone else's photo do not open the wrap", () => {
   const deck = buildRecap(
     [
       frame({
@@ -97,7 +130,75 @@ test("notes and reactions alone still open a recap, with no photo cards", () => 
     ],
     100,
   );
-  assert.deepEqual(deck, { photos: [], notes: 1, reactions: 1 });
+  assert.equal(deck, null);
+});
+
+test("notes and reactions on your photos add up, and still open a recap with no photo card", () => {
+  const deck = buildRecap(
+    [
+      frame({
+        id: "other-new",
+        addedAt: 300,
+        notes: [{ mine: false, at: 320 }],
+        reactions: [{ mine: false, at: 310, emoji: "🔥" }],
+      }),
+      frame({
+        id: "yours-a",
+        addedAt: 20,
+        mine: true,
+        notes: [
+          { mine: false, at: 220 },
+          { mine: true, at: 230 },
+        ],
+        reactions: [{ mine: false, at: 240, emoji: "💛" }],
+      }),
+      frame({
+        id: "yours-b",
+        addedAt: 30,
+        mine: true,
+        notes: [{ mine: false, at: 250 }],
+        reactions: [
+          { mine: false, at: 80, emoji: "👀" },
+          { mine: false, at: 260, emoji: "🌙" },
+        ],
+      }),
+    ],
+    100,
+  );
+  assert.ok(deck);
+  assert.deepEqual(
+    deck.photos.map((photo) => photo.id),
+    ["other-new"],
+  );
+  assert.deepEqual(deck.photos[0]?.marks, ["🔥"]);
+  assert.equal(deck.notes, 2);
+  assert.equal(deck.reactions, 2);
+  assert.deepEqual(
+    deck.yours.map((photo) => ({ id: photo.id, notes: photo.notes, reactions: photo.reactions, marks: photo.marks })),
+    [
+      { id: "yours-a", notes: 1, reactions: 1, marks: ["💛"] },
+      { id: "yours-b", notes: 1, reactions: 1, marks: ["🌙"] },
+    ],
+  );
+  assert.equal(recapHitLine(deck.yours[0]?.notes ?? 0, deck.yours[0]?.reactions ?? 0), "new note · new reaction");
+  assert.equal(recapHitLine(2, 0), "new notes");
+  assert.equal(recapHitLine(0, 0), "");
+});
+
+test("a sticker or a note keeps the swipe, and the photo itself can still move", () => {
+  assert.equal(recapGestureOwns(null), false);
+  assert.equal(recapGestureOwns({ closest: () => null }), false);
+  assert.equal(recapGestureOwns({ closest: () => ({}) }), true);
+});
+
+test("a sideways swipe moves the recap, and a short or vertical drag stays", () => {
+  assert.equal(recapSwipe(0, 0, 0), 0);
+  assert.equal(recapSwipe(-RECAP_SWIPE_PX, 0, 1), 0);
+  assert.equal(recapSwipe(-(RECAP_SWIPE_PX + 1), 0, 0), 1);
+  assert.equal(recapSwipe(-(RECAP_SWIPE_PX + 1), RECAP_SWIPE_PX + 1, 2), 0);
+  assert.equal(recapSwipe(RECAP_SWIPE_PX + 1, 0, 0), 0);
+  assert.equal(recapSwipe(RECAP_SWIPE_PX + 1, 0, 2), -1);
+  assert.equal(recapSwipe(Number.NaN, 0, 1), 0);
 });
 
 test("the tally is a count and a short label", () => {
@@ -115,6 +216,11 @@ test("the workshop story is two new frames, three notes, and four reactions", ()
   );
   assert.equal(deck.notes, 3);
   assert.equal(deck.reactions, 4);
+  assert.equal(recapWrap(deck), true);
+  assert.deepEqual(
+    deck.yours.map((photo) => photo.id),
+    ["workshop-mine"],
+  );
   assert.ok(deck.photos[0] && deck.photos[0].addedAt < now - hour);
 });
 
@@ -128,4 +234,26 @@ test("the feed opens the live recap, not the workshop flag", () => {
   assert.equal(live.includes("workshopDeck"), true);
   const liveBody = live.slice(live.indexOf("export function FeedRecapLive"));
   assert.equal(liveBody.includes("workshopDeck"), false);
+  assert.match(app, /feed: "A frame stays up for a week, then it lapses\."/);
+  assert.equal(app.includes("Everyone with this link"), false);
+  assert.match(live, /<h2 className="recap-title">Artist Recap<\/h2>/);
+  assert.equal(live.includes("Swipe for the next one."), false);
+  assert.equal(/>\s*Next\s*</.test(live), false);
+  assert.equal(live.includes("data-recap-next"), false);
+  assert.match(live, /New notes and new reactions on your photos since you last looked\./);
+  assert.match(live, /tap me to go to/);
+  assert.match(live, /data-recap-list="true"/);
+  assert.match(live, /recapWrap\(deck\)/);
+  assert.match(live, /<PrintView/);
+  assert.match(live, /notes="feed"/);
+  assert.match(live, /onStickers=\{onStickers\}/);
+  assert.match(live, /onComments=\{onComments\}/);
+  assert.match(live, /recapGestureOwns\(/);
+  assert.match(live, /Open the feed/);
+  assert.match(live, /recapSwipe\(/);
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const title = /\.recap-title \{[^}]+\}/.exec(css)?.[0] ?? "";
+  assert.match(title, /font-family:\s*var\(--display\)/);
+  assert.match(title, /text-align:\s*center/);
+  assert.match(title, /font-size:\s*28px/);
 });

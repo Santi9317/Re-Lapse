@@ -5,16 +5,23 @@ import { fetchFeed } from "@/lib/api";
 import { FEED_SEEN_KEY, readFeedSeen } from "@/lib/feed-mark";
 import {
   buildRecap,
+  RECAP_SWIPE_PX,
+  recapGestureOwns,
+  recapHitLine,
+  recapSwipe,
   recapTally,
+  recapWrap,
   workshopDeck,
   type RecapDeck,
+  type RecapHit,
   type RecapPhoto,
   type RecapSource,
 } from "@/lib/feed-recap";
 import { ago, leavesIn } from "@/lib/format";
+import { PrintView } from "@/components/Print";
 import { PullRefresh } from "@/components/PullRefresh";
 import { readStorage } from "@/lib/shell";
-import type { FeedItem } from "@/lib/types";
+import type { FeedItem, FrameComment, FrameSticker } from "@/lib/types";
 
 const MARK_SLOTS: [number, number][] = [
   [14, 16],
@@ -82,6 +89,68 @@ function PhotoCard({ photo }: { photo: RecapPhoto }) {
   );
 }
 
+function YoursList({
+  photos,
+  frames,
+  onOpen,
+  onDone,
+}: {
+  photos: readonly RecapHit[];
+  frames: readonly FeedItem[];
+  onOpen: (id: string) => void;
+  onDone: () => void;
+}) {
+  return (
+    <div className="recap-list" data-recap-list="true">
+      <ul className="recap-yours">
+        {photos.map((photo) => {
+          const shot = frames.some((frame) => frame.id === photo.id);
+          const body = (
+            <>
+              <img src={photo.image} alt={shot ? "" : photo.caption || "Your photo"} draggable={false} />
+              <div>
+                <p className="recap-hit-title">{photo.caption || "Your photo"}</p>
+                <p className="fine">{recapHitLine(photo.notes, photo.reactions)}</p>
+                {photo.marks.length > 0 ? <p className="recap-hit-marks">{photo.marks.join(" ")}</p> : null}
+              </div>
+            </>
+          );
+          return (
+            <li key={photo.id} data-recap-yours={photo.id}>
+              {shot ? (
+                <button type="button" className="recap-hit" onClick={() => onOpen(photo.id)}>
+                  {body}
+                </button>
+              ) : (
+                body
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <button className="primary" type="button" data-recap-dismiss="true" onClick={onDone}>
+        Open the feed
+      </button>
+    </div>
+  );
+}
+
+function RecapFrame({
+  item,
+  onStickers,
+  onComments,
+}: {
+  item: FeedItem;
+  onStickers: (id: string, stickers: FrameSticker[]) => void;
+  onComments: (id: string, comments: FrameComment[]) => void;
+}) {
+  return (
+    <div className="recap-live" data-recap-photo={item.id}>
+      <PrintView item={item} onStickers={onStickers} onComments={onComments} notes="feed" noteSignal />
+    </div>
+  );
+}
+
 function WrapCard({ notes, reactions }: { notes: number; reactions: number }) {
   const note = recapTally(notes, "note", "notes");
   const reaction = recapTally(reactions, "reaction", "reactions");
@@ -99,101 +168,248 @@ function WrapCard({ notes, reactions }: { notes: number; reactions: number }) {
           <span className="recap-label">{reaction.label}</span>
         </li>
       </ul>
-      <p className="fine">Notes on the back. Reactions on the front.</p>
+      <p className="fine">New notes and new reactions on your photos since you last looked.</p>
     </div>
   );
 }
 
 export function FeedRecap({
   deck,
+  frames = [],
   source = "sample",
   onDismiss,
 }: {
   deck: RecapDeck;
+  frames?: readonly FeedItem[];
   source?: "sample" | "live";
   onDismiss: () => void;
 }) {
-  const steps = deck.photos.length + 1;
   const [index, setIndex] = useState(0);
   const [shift, setShift] = useState(0);
-  const drag = useRef<{ id: number; x: number; y: number; dx: number; dy: number } | null>(null);
-  const onWrap = index >= deck.photos.length;
+  const [motion, setMotion] = useState<"in" | "drag" | "fly" | "back" | "rest">("in");
+  const [listOpen, setListOpen] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [shots, setShots] = useState(frames);
+  const drag = useRef<{ id: number; x: number; y: number; dx: number; dy: number; blockClick: boolean } | null>(null);
+  const pending = useRef<-1 | 1 | null>(null);
+  const flown = useRef(false);
+  const timer = useRef<number | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setShots(frames);
+  }, [frames]);
+  const showWrap = recapWrap(deck);
+  const end = showWrap ? deck.photos.length : Math.max(deck.photos.length - 1, 0);
+  const onWrap = showWrap && index >= deck.photos.length;
   const photo = onWrap ? null : deck.photos[index];
 
-  function go(dir: -1 | 1) {
-    setShift(0);
-    if (dir > 0 && index >= deck.photos.length) {
+  useEffect(() => {
+    return () => {
+      if (timer.current != null) window.clearTimeout(timer.current);
+    };
+  }, []);
+
+  function finish(dir: -1 | 1) {
+    if (flown.current) return;
+    flown.current = true;
+    pending.current = null;
+    if (timer.current != null) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
+    if (dir > 0 && index >= end) {
       onDismiss();
       return;
     }
-    setIndex((current) => Math.max(0, Math.min(deck.photos.length, current + dir)));
+    setShift(0);
+    setMotion("rest");
+    setIndex((current) => Math.max(0, Math.min(end, current + dir)));
+  }
+
+  function openList() {
+    if (timer.current != null) window.clearTimeout(timer.current);
+    timer.current = null;
+    pending.current = null;
+    flown.current = true;
+    drag.current = null;
+    setShift(0);
+    setMotion("rest");
+    setListOpen(true);
+  }
+
+  function leave(dir: -1 | 1) {
+    flown.current = false;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      finish(dir);
+      return;
+    }
+    const width = stageRef.current?.offsetWidth ?? 320;
+    pending.current = dir;
+    setMotion("fly");
+    setShift(dir > 0 ? -(width + RECAP_SWIPE_PX) : width + RECAP_SWIPE_PX);
+    if (timer.current != null) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      if (pending.current) finish(pending.current);
+    }, 420);
+  }
+
+  function onStickers(id: string, stickers: FrameSticker[]) {
+    setShots((current) => current.map((frame) => (frame.id === id ? { ...frame, stickers } : frame)));
+  }
+
+  function onComments(id: string, comments: FrameComment[]) {
+    setShots((current) => current.map((frame) => (frame.id === id ? { ...frame, comments } : frame)));
+  }
+
+  function shotFor(id: string): FeedItem | null {
+    return shots.find((frame) => frame.id === id) ?? null;
+  }
+
+  function swallowClick() {
+    const stop = (event: MouseEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      window.removeEventListener("click", stop, true);
+    };
+    window.addEventListener("click", stop, true);
+    window.setTimeout(() => window.removeEventListener("click", stop, true), 400);
   }
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0) return;
-    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0 };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    if (event.button !== 0 || motion === "fly") return;
+    if (event.target instanceof Element && recapGestureOwns(event.target)) return;
+    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0, blockClick: false };
   }
 
   function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
     const current = drag.current;
-    if (!current || current.id !== event.pointerId) return;
+    if (!current || current.id !== event.pointerId || motion === "fly") return;
     current.dx = event.clientX - current.x;
     current.dy = event.clientY - current.y;
-    const limited = Math.max(-140, Math.min(140, current.dx));
-    setShift(Math.abs(current.dx) > Math.abs(current.dy) ? limited : 0);
+    const horizontal = Math.abs(current.dx) > 10 && Math.abs(current.dx) > Math.abs(current.dy);
+    if (!horizontal) return;
+    if (!current.blockClick) {
+      current.blockClick = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    setMotion("drag");
+    setShift(current.dx);
   }
 
   function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
     const current = drag.current;
     if (!current || current.id !== event.pointerId) return;
     drag.current = null;
-    const horizontal = Math.abs(current.dx) > 64 && Math.abs(current.dx) > Math.abs(current.dy);
-    setShift(0);
-    if (!horizontal) return;
-    go(current.dx < 0 ? 1 : -1);
+    if (!current.blockClick) return;
+    swallowClick();
+    const dir = recapSwipe(current.dx, current.dy, index);
+    if (dir === 0 || (dir > 0 && onWrap)) {
+      setMotion("back");
+      setShift(0);
+      return;
+    }
+    leave(dir);
   }
+
+  function onTransitionEnd(event: React.TransitionEvent<HTMLDivElement>) {
+    if (event.propertyName !== "transform" || event.target !== event.currentTarget) return;
+    if (pending.current) finish(pending.current);
+  }
+
+  function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (motion === "fly") return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const dir = recapSwipe(event.key === "ArrowLeft" ? -(RECAP_SWIPE_PX + 1) : RECAP_SWIPE_PX + 1, 0, index);
+    if (dir === 0 || (dir > 0 && onWrap)) return;
+    leave(dir);
+  }
+
+  const peekDir: -1 | 1 | 0 = shift < -12 ? 1 : shift > 12 ? -1 : 0;
+  const peekIndex = peekDir === 0 ? -1 : index + peekDir;
+  const peek =
+    peekIndex < 0 || peekIndex > end
+      ? null
+      : peekIndex === deck.photos.length && showWrap
+        ? "wrap"
+        : (deck.photos[peekIndex] ?? null);
+  const showPeek = (motion === "drag" || motion === "fly") && peek != null;
 
   return (
     <section
       className="recap"
       data-screen="feed-recap"
-      data-recap-step={onWrap ? "wrap" : "photo"}
+      data-recap-step={listOpen ? "list" : onWrap ? "wrap" : "photo"}
       data-recap-source={source}
-      aria-label="New since you last looked"
+      aria-label="Artist Recap"
     >
       <div className="recap-head">
-        <p className="kicker">{onWrap ? "Wrap-up" : "New frame"}</p>
-        <p className="recap-step" aria-live="polite">
-          {index + 1} of {steps}
-        </p>
+        <h2 className="recap-title">Artist Recap</h2>
       </div>
+      {listOpen ? (
+        openId && shotFor(openId) ? (
+          <div className="recap-focus" data-recap-focus={openId}>
+            <button className="recap-go" type="button" onClick={() => setOpenId(null)}>
+              Back
+            </button>
+            <RecapFrame item={shotFor(openId) as FeedItem} onStickers={onStickers} onComments={onComments} />
+            <button className="primary" type="button" data-recap-dismiss="true" onClick={onDismiss}>
+              Open the feed
+            </button>
+          </div>
+        ) : (
+          <YoursList photos={deck.yours} frames={shots} onOpen={setOpenId} onDone={onDismiss} />
+        )
+      ) : (
+        <>
       <div
         className="recap-stage"
+        ref={stageRef}
+        tabIndex={0}
+        aria-keyshortcuts="ArrowLeft ArrowRight"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onKeyDown={onKeyDown}
       >
-        <div
-          key={index}
-          className="recap-card"
-          data-settle={shift === 0 ? "in" : "drag"}
-          style={shift === 0 ? undefined : { transform: `translateX(${shift}px)` }}
-        >
-          {photo ? <PhotoCard photo={photo} /> : <WrapCard notes={deck.notes} reactions={deck.reactions} />}
+        <div className="recap-stack">
+          {showPeek ? (
+            <div className="recap-card recap-card-under" aria-hidden="true">
+              {peek === "wrap" ? (
+                <WrapCard notes={deck.notes} reactions={deck.reactions} />
+              ) : peek ? (
+                <PhotoCard photo={peek} />
+              ) : null}
+            </div>
+          ) : null}
+          <div
+            key={index}
+            className="recap-card"
+            data-settle={motion}
+            style={motion === "in" || motion === "rest" ? undefined : { transform: `translateX(${shift}px)` }}
+            onTransitionEnd={onTransitionEnd}
+          >
+            {photo ? (
+              shotFor(photo.id) ? (
+                <RecapFrame item={shotFor(photo.id) as FeedItem} onStickers={onStickers} onComments={onComments} />
+              ) : (
+                <PhotoCard photo={photo} />
+              )
+            ) : showWrap ? (
+              <WrapCard notes={deck.notes} reactions={deck.reactions} />
+            ) : null}
+          </div>
         </div>
       </div>
-      <p className="fine recap-hint">{onWrap ? "This opens the feed." : "Swipe for the next one."}</p>
-      <button
-        className="primary"
-        type="button"
-        data-recap-next={onWrap ? undefined : "true"}
-        data-recap-dismiss={onWrap ? "true" : undefined}
-        onClick={() => go(1)}
-      >
-        {onWrap ? "Open the feed" : "Next"}
-      </button>
+      {onWrap ? (
+        <button className="recap-go" type="button" data-recap-yours-open="true" onClick={openList}>
+          tap me to go to
+        </button>
+      ) : null}
+        </>
+      )}
     </section>
   );
 }
@@ -201,6 +417,7 @@ export function FeedRecap({
 /** In front of the feed while `?recap=1` is on. A quiet visit uses the sample story. */
 export function FeedRecapWorkshop({ onDismiss }: { onDismiss: () => void }) {
   const [deck, setDeck] = useState<RecapDeck>(() => workshopDeck(Date.now()));
+  const [frames, setFrames] = useState<FeedItem[]>([]);
   const [source, setSource] = useState<"sample" | "live">("sample");
   const onDismissRef = useRef(onDismiss);
   onDismissRef.current = onDismiss;
@@ -215,6 +432,7 @@ export function FeedRecapWorkshop({ onDismiss }: { onDismiss: () => void }) {
         const seenAt = readFeedSeen(readStorage(localStorage, FEED_SEEN_KEY));
         const live = buildRecap(feed.photos.map(sourceFromFeed), seenAt);
         if (!live) return;
+        setFrames(feed.photos);
         setDeck(live);
         setSource("live");
       } catch {
@@ -230,7 +448,7 @@ export function FeedRecapWorkshop({ onDismiss }: { onDismiss: () => void }) {
 
   return (
     <PullRefresh scroll={false} onRefresh={() => loadRef.current()}>
-      <FeedRecap key={source} deck={deck} source={source} onDismiss={() => onDismissRef.current()} />
+      <FeedRecap key={source} deck={deck} frames={frames} source={source} onDismiss={() => onDismissRef.current()} />
     </PullRefresh>
   );
 }
@@ -238,6 +456,7 @@ export function FeedRecapWorkshop({ onDismiss }: { onDismiss: () => void }) {
 /** The real Feed. New frames open the recap. A quiet visit goes straight to the list. */
 export function FeedRecapLive({ onDismiss }: { onDismiss: () => void }) {
   const [deck, setDeck] = useState<RecapDeck | null>(null);
+  const [frames, setFrames] = useState<FeedItem[]>([]);
   const onDismissRef = useRef(onDismiss);
   onDismissRef.current = onDismiss;
   const loadRef = useRef<() => Promise<void>>(async () => {});
@@ -254,6 +473,7 @@ export function FeedRecapLive({ onDismiss }: { onDismiss: () => void }) {
           onDismissRef.current();
           return;
         }
+        setFrames(feed.photos);
         setDeck(live);
       } catch {
         if (!stop) onDismissRef.current();
@@ -268,7 +488,7 @@ export function FeedRecapLive({ onDismiss }: { onDismiss: () => void }) {
 
   return (
     <PullRefresh scroll={false} onRefresh={() => loadRef.current()} data-screen="feed-recap">
-      {deck ? <FeedRecap deck={deck} source="live" onDismiss={() => onDismissRef.current()} /> : null}
+      {deck ? <FeedRecap deck={deck} frames={frames} source="live" onDismiss={() => onDismissRef.current()} /> : null}
     </PullRefresh>
   );
 }
