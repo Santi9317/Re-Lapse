@@ -2,14 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fetchRecoveryPin } from "@/lib/api";
-import { HOW_TO } from "@/lib/howto";
 import { drawInspiration, type Quote } from "@/lib/quotes";
 import { APP_VERSION } from "@/lib/release";
 import { AccountRescue } from "@/components/AccountRescue";
 import { GeneralSettings } from "@/components/GeneralSettings";
 import { groupedPin, RecoveryPinPanel } from "@/components/RecoveryPin";
 
-type Panel = "menu" | "version" | "general" | "howto" | "inspiration" | "recovery" | "account";
+type Panel = "menu" | "version" | "general" | "inspiration" | "recovery" | "account";
 
 export function Sleeve({ onFeatureWalk, homeTick = 0 }: { onFeatureWalk?: () => void; homeTick?: number }) {
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -83,8 +82,6 @@ export function Sleeve({ onFeatureWalk, homeTick = 0 }: { onFeatureWalk?: () => 
         ? "Version tracker"
         : panel === "general"
           ? "General"
-          : panel === "howto"
-          ? "How To"
           : panel === "recovery"
             ? "Recovery PIN"
             : panel === "account"
@@ -103,10 +100,6 @@ export function Sleeve({ onFeatureWalk, homeTick = 0 }: { onFeatureWalk?: () => 
           <button type="button" data-sleeve-item="general" onClick={() => setPanel("general")}>
             <strong>General</strong>
             <span>Settings for this home screen app.</span>
-          </button>
-          <button type="button" data-sleeve-item="howto" onClick={() => setPanel("howto")}>
-            <strong>How To</strong>
-            <span>A short tour of the camera.</span>
           </button>
           <button
             type="button"
@@ -144,20 +137,6 @@ export function Sleeve({ onFeatureWalk, homeTick = 0 }: { onFeatureWalk?: () => 
           </p>
           <p>The camera in your hands.</p>
         </div>
-      ) : null}
-      {panel === "howto" ? (
-        <article className="sleeve-copy" data-howto>
-          <h2 className="section">How To</h2>
-          <p>From the icon on your home screen.</p>
-          {HOW_TO.map((section) => (
-            <section key={section.id} data-howto-section={section.id}>
-              <h3>{section.title}</h3>
-              {section.body.map((paragraph) => (
-                <p key={paragraph}>{paragraph}</p>
-              ))}
-            </section>
-          ))}
-        </article>
       ) : null}
       {panel === "recovery" ? (
         <RecoveryPinPanel

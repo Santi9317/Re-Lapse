@@ -162,6 +162,9 @@ test("the walk is a sample, not a standing tip, and the menu can start it", () =
   assert.equal(lab.includes("useWalk"), false);
   assert.match(sleeve, /Feature Walkthrough/);
   assert.match(sleeve, /data-sleeve-item="feature-walk"/);
+  assert.equal(sleeve.includes('data-sleeve-item="howto"'), false);
+  assert.equal(sleeve.includes("How To"), false);
+  assert.equal(sleeve.includes("A short tour of the camera."), false);
   assert.match(app, /FeatureWalk/);
   assert.match(app, /onProfileCreated/);
   assert.match(app, /FEATURE_WALK_KEY/);

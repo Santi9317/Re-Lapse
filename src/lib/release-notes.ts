@@ -5,8 +5,7 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "Tap Ready to Develop on the large frame to open the photos.",
-  "Swipe left to reject a print or right to send it. A caption goes with it when you wrote one.",
+  "How To is gone from You. Feature Walkthrough is the tour.",
 ] as const;
 
 export type PublishedRelease = {
