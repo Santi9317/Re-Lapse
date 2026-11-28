@@ -151,7 +151,15 @@ function RecapFrame({
   );
 }
 
-function WrapCard({ notes, reactions }: { notes: number; reactions: number }) {
+function WrapCard({
+  notes,
+  reactions,
+  onLook,
+}: {
+  notes: number;
+  reactions: number;
+  onLook: () => void;
+}) {
   const note = recapTally(notes, "note", "notes");
   const reaction = recapTally(reactions, "reaction", "reactions");
   return (
@@ -169,6 +177,9 @@ function WrapCard({ notes, reactions }: { notes: number; reactions: number }) {
         </li>
       </ul>
       <p className="fine">New notes and new reactions on your photos since you last looked.</p>
+      <button className="recap-look" type="button" data-recap-yours-open="true" onClick={onLook}>
+        Take a Look
+      </button>
     </div>
   );
 }
@@ -378,7 +389,7 @@ export function FeedRecap({
           {showPeek ? (
             <div className="recap-card recap-card-under" aria-hidden="true">
               {peek === "wrap" ? (
-                <WrapCard notes={deck.notes} reactions={deck.reactions} />
+                <WrapCard notes={deck.notes} reactions={deck.reactions} onLook={openList} />
               ) : peek ? (
                 <PhotoCard photo={peek} />
               ) : null}
@@ -398,16 +409,11 @@ export function FeedRecap({
                 <PhotoCard photo={photo} />
               )
             ) : showWrap ? (
-              <WrapCard notes={deck.notes} reactions={deck.reactions} />
+              <WrapCard notes={deck.notes} reactions={deck.reactions} onLook={openList} />
             ) : null}
           </div>
         </div>
       </div>
-      {onWrap ? (
-        <button className="recap-go" type="button" data-recap-yours-open="true" onClick={openList}>
-          tap me to go to
-        </button>
-      ) : null}
         </>
       )}
     </section>

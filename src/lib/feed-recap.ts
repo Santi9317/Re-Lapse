@@ -63,7 +63,7 @@ export const RECAP_SWIPE_PX = 64;
  * picker, and the notes on the back. A swipe starts on the photo itself.
  */
 export const RECAP_FRAME_GESTURE =
-  ".sticker, .sticker-slip, .emoji-compose, .emoji-keyboard, .frame-notes, .frame-note-fresh, .frame-turn, .print-actions, .quick-sticker, input, textarea";
+  ".sticker, .sticker-slip, .emoji-compose, .emoji-keyboard, .frame-notes, .frame-note-fresh, .frame-turn, .print-actions, .quick-sticker, .recap-look, input, textarea";
 
 export function recapGestureOwns(target: { closest: (selector: string) => unknown } | null): boolean {
   if (!target) return false;
