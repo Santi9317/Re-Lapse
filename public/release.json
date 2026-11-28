@@ -1,8 +1,7 @@
 {
-  "version": "1.85.5",
+  "version": "1.85.6",
   "notes": [
-    "Flip sits to the right of the shutter, in line with the flash.",
-    "The counter says this is the Disposable 400, and how many shots this camera has taken."
+    "Walk steps show their page and light the control they explain."
   ],
   "icon": "0e6210f1bd3191d086e7c4deb1bb920768940cbf227f6f962125f415635d7665",
   "previousIcon": "0e6210f1bd3191d086e7c4deb1bb920768940cbf227f6f962125f415635d7665"

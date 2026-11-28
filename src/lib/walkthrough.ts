@@ -12,12 +12,26 @@ export const WALK_SAMPLE_PHOTO = "/recap/roof.png";
 export type WalkTab = "shoot" | "lab" | "feed" | "rolls";
 
 export type FeatureWalkStep = {
-  id: "shoot" | "flip" | "own" | "counter" | "lab" | "feed" | "emoji" | "signatures" | "recap" | "keepsakes";
+  id:
+    | "shoot"
+    | "flip"
+    | "own"
+    | "counter"
+    | "darkroom"
+    | "lab"
+    | "feed"
+    | "emoji"
+    | "signatures"
+    | "recap"
+    | "keepsakes";
   tab: WalkTab;
   kicker: string;
   title: string;
   line: string;
 };
+
+/** The control a page sample lights. Feed, emoji, and signature steps keep their own samples. */
+export type WalkHighlight = "shutter" | "flip" | "load" | "counter" | "chemistry" | "develop" | "swipe" | "galleries" | "capsules";
 
 export const FEATURE_WALK: readonly FeatureWalkStep[] = [
   {
@@ -32,7 +46,7 @@ export const FEATURE_WALK: readonly FeatureWalkStep[] = [
     tab: "shoot",
     kicker: "Shoot",
     title: "Flip the camera",
-    line: "Double-tap the viewfinder, or tap the flip button, to swap the front camera and the back camera.",
+    line: "Double-tap or tap the flip button to swap cameras.",
   },
   {
     id: "own",
@@ -46,14 +60,21 @@ export const FEATURE_WALK: readonly FeatureWalkStep[] = [
     tab: "shoot",
     kicker: "Shoot",
     title: "The counter",
-    line: "400 is the print this camera makes. The number after the dot is how many frames this camera has sent.",
+    line: "400 is the disposable style of your camera. The number after the dot is how many frames this camera has captured.",
+  },
+  {
+    id: "darkroom",
+    tab: "lab",
+    kicker: "Darkroom",
+    title: "While it waits",
+    line: "The frame waits, then Darkroom can give it Daylight or Night.",
   },
   {
     id: "lab",
     tab: "lab",
     kicker: "Lab",
     title: "Develop",
-    line: "The frame waits, then Darkroom can give it Daylight or Night. Develop opens it, one photo at a time.",
+    line: "Develop opens it, one photo at a time.",
   },
   {
     id: "feed",
@@ -81,7 +102,7 @@ export const FEATURE_WALK: readonly FeatureWalkStep[] = [
     tab: "feed",
     kicker: "Feed",
     title: "Since you looked",
-    line: "New frames open as a swipe recap, then a wrap-up of new notes and reactions.",
+    line: "New frames open as a swipe recap. A wrap-up of new notes and reactions on your frames is included too.",
   },
   {
     id: "keepsakes",
@@ -94,6 +115,30 @@ export const FEATURE_WALK: readonly FeatureWalkStep[] = [
 
 export function walkTab(id: FeatureWalkStep["id"] | null | undefined): WalkTab {
   return FEATURE_WALK.find((step) => step.id === id)?.tab ?? FEATURE_WALK[0].tab;
+}
+
+/** Which controls the sample for this step lights. Steps without a page sample light nothing here. */
+export function walkHighlights(id: FeatureWalkStep["id"]): readonly WalkHighlight[] {
+  switch (id) {
+    case "shoot":
+      return ["shutter"];
+    case "flip":
+      return ["flip"];
+    case "own":
+      return ["load"];
+    case "counter":
+      return ["counter"];
+    case "darkroom":
+      return ["chemistry"];
+    case "lab":
+      return ["develop"];
+    case "recap":
+      return ["swipe"];
+    case "keepsakes":
+      return ["galleries", "capsules"];
+    default:
+      return [];
+  }
 }
 
 /** The menu walk always uses the sample. Any other start can carry a photo just taken. */
