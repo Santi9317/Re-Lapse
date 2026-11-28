@@ -1,6 +1,6 @@
 import type { MainTab } from "./refresh";
 
-/** Lab, Feed, Keepsakes, and You. Shoot leaves the viewfinder wordmark alone. */
+/** Page header on Lab, Feed, Keepsakes, and You. Shoot has no header; its viewfinder mark calls the same opener. */
 export function bannerOpensQuote(tab: MainTab): tab is Exclude<MainTab, "shoot"> {
   return tab !== "shoot";
 }

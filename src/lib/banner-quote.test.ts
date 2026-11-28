@@ -5,7 +5,7 @@ import { bannerOpensQuote } from "./banner-quote.ts";
 import { INSPIRATION_KEY, QUOTES, drawInspiration } from "./quotes.ts";
 import { MAIN_TABS, type MainTab } from "./refresh.ts";
 
-test("the Re-Lapse banner opens one inspiration line on every tab except Shoot", () => {
+test("the page header opens one inspiration line on every tab except Shoot", () => {
   const tabs: MainTab[] = [...MAIN_TABS];
   assert.deepEqual(
     tabs.filter((tab) => bannerOpensQuote(tab)),
@@ -31,7 +31,7 @@ test("a tap draws one existing line and the next tap draws another", () => {
   assert.equal(memory.get(INSPIRATION_KEY), second.id);
 });
 
-test("the banner dialog uses the sleeve's quotes, and Shoot does not open it", () => {
+test("the banner dialog uses the sleeve's quotes, and Shoot's mark calls that opener", () => {
   const app = readFileSync(new URL("../components/App.tsx", import.meta.url), "utf8");
   const shoot = readFileSync(new URL("../components/Shoot.tsx", import.meta.url), "utf8");
   const dialog = readFileSync(new URL("../components/QuoteDialog.tsx", import.meta.url), "utf8");
@@ -60,7 +60,12 @@ test("the banner dialog uses the sleeve's quotes, and Shoot does not open it", (
   assert.equal(/export const QUOTES/.test(dialog), false);
   assert.match(sleeve, /drawInspiration\(localStorage\)/);
   assert.match(sleeve, /relapse\.inspiration|INSPIRATION_KEY|drawInspiration/);
-  assert.match(shoot, /<div className="brand">Re-Lapse ✨<\/div>/);
+  assert.match(
+    shoot,
+    /<button[^>]*className="brand"[^>]*onClick=\{onBrand\}[^>]*>\s*Re-Lapse ✨\s*<\/button>/,
+  );
+  assert.match(desk, /onBrand=\{openBannerQuote\}/);
+  assert.match(desk, /tabNow\.current === "shoot" \? brandRef/);
   assert.equal(shoot.includes("drawInspiration"), false);
   assert.equal(shoot.includes("pickQuote"), false);
   assert.equal(shoot.includes("QuoteDialog"), false);

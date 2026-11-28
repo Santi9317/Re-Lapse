@@ -5,7 +5,7 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "The line under Re-Lapse runs the width of the phone, so more of each tab fits when you open it.",
+  "Tap Re-Lapse on Shoot for a line of inspiration.",
 ] as const;
 
 export type PublishedRelease = {

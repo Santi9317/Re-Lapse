@@ -149,6 +149,7 @@ function CameraDesk() {
   const [joinNotice, setJoinNotice] = useState("");
   const [bannerQuote, setBannerQuote] = useState<Quote | null>(null);
   const bannerRef = useRef<HTMLButtonElement>(null);
+  const brandRef = useRef<HTMLButtonElement>(null);
   const [recapDone, setRecapDone] = useState(false);
   const [walkOpen, setWalkOpen] = useState(false);
   const [walkStep, setWalkStep] = useState<FeatureWalkStep["id"] | null>(null);
@@ -163,7 +164,8 @@ function CameraDesk() {
 
   function closeBannerQuote() {
     setBannerQuote(null);
-    bannerRef.current?.focus();
+    const mark = tabNow.current === "shoot" ? brandRef.current : bannerRef.current;
+    mark?.focus();
   }
 
   function chooseTab(next: MainTab) {
@@ -386,6 +388,8 @@ function CameraDesk() {
                 setLabCount((count) => count + 1);
               }}
               onCaptured={rememberShot}
+              onBrand={openBannerQuote}
+              brandRef={brandRef}
             />
           </div>
           {tab === "lab" ? (
