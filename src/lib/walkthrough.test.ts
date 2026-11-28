@@ -69,7 +69,7 @@ test("the walk follows one photo from shoot through keepsakes", () => {
   );
   assert.equal(
     capsules?.line,
-    "Name a timecapsule and pick when it opens. It stays open for 1 to 24 hours, then seals for 24 hours. Invite people with a code. When it comes back, you pick which frames hit the Feed.",
+    "Name a timecapsule and pick when it opens. It stays open for 1 to 24 hours, then seals for 24 hours. Invite people with a code. When it comes back, close it out so kept frames go on the Feed and into a gallery.",
   );
   assert.deepEqual(walkHighlights("shoot"), ["shutter"]);
   assert.deepEqual(walkHighlights("flip"), ["flip"]);

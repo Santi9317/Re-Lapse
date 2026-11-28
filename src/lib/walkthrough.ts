@@ -145,7 +145,7 @@ export const FEATURE_WALK: readonly FeatureWalkStep[] = [
     tab: "rolls",
     kicker: "Time Capsules",
     title: "A timecapsule",
-    line: "Name a timecapsule and pick when it opens. It stays open for 1 to 24 hours, then seals for 24 hours. Invite people with a code. When it comes back, you pick which frames hit the Feed.",
+    line: "Name a timecapsule and pick when it opens. It stays open for 1 to 24 hours, then seals for 24 hours. Invite people with a code. When it comes back, close it out so kept frames go on the Feed and into a gallery.",
   },
 ];
 
