@@ -36,7 +36,7 @@ import {
 
 function FlashMark({ on }: { on: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
       <path
         d="M13.4 2.2 4.8 13.1h5.4l-1.1 8.7 8.8-11.2h-5.5L13.4 2.2Z"
         fill="currentColor"
@@ -577,17 +577,6 @@ export function Shoot({
           >
             {formatShootCounter(frames)}
           </button>
-          {ios && mode === "live" ? (
-            <button
-              className="lamp"
-              type="button"
-              aria-pressed={lamp}
-              aria-label={lamp ? "Flash on" : "Flash off"}
-              onClick={() => setLamp((on) => !on)}
-            >
-              <FlashMark on={lamp} />
-            </button>
-          ) : null}
         </div>
       </div>
       {armed ? (
@@ -657,14 +646,30 @@ export function Shoot({
       </div>
       {error ? <p className="error shoot-error">{error}</p> : null}
       <div className="vf-bottom">
-        <div className="shutter-housing">
-          <button
-            className="shutter"
-            type="button"
-            data-shutter
-            aria-label="Shutter"
-            onClick={() => void snap()}
-          />
+        <div className="shutter-row">
+          {ios && mode === "live" ? (
+            <button
+              className="lamp"
+              type="button"
+              aria-pressed={lamp}
+              aria-label={lamp ? "Flash on" : "Flash off"}
+              onClick={() => setLamp((on) => !on)}
+            >
+              <FlashMark on={lamp} />
+            </button>
+          ) : (
+            <span className="lamp-slot" aria-hidden="true" />
+          )}
+          <div className="shutter-housing">
+            <button
+              className="shutter"
+              type="button"
+              data-shutter
+              aria-label="Shutter"
+              onClick={() => void snap()}
+            />
+          </div>
+          <span className="lamp-slot" aria-hidden="true" />
         </div>
         <button className="ghost" type="button" onClick={() => rollInput.current?.click()}>
           Load a frame
