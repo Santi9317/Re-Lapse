@@ -5,8 +5,7 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "A photo that hits zero stays until you keep or delete it, even after the app is closed.",
-  "A print you already developed, and have not kept or deleted, is in the darkroom.",
+  "The line under Re-Lapse runs the width of the phone, so more of each tab fits when you open it.",
 ] as const;
 
 export type PublishedRelease = {

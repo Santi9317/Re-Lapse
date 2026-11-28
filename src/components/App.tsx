@@ -367,7 +367,7 @@ function CameraDesk() {
                 Re-Lapse ✨
               </button>
             </h1>
-            <p className="lede" data-lede={tab === "lab" && labReview && !guestId ? "review" : undefined}>
+            <p className="lede">
               {guestId ? "Their profile, from a frame they shared." : tab === "lab" && labReview ? LAB_SWIPE_LEDE : lede[tab]}
             </p>
           </header>

@@ -45,6 +45,11 @@ test("the banner dialog uses the sleeve's quotes, and Shoot does not open it", (
     app,
     /Photos are cooking\. Develop when the clock hits zero, or go into the darkroom to adjust the chemistry and optimize filter for Daylight or Night photos\./,
   );
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const ledeRule = /\.lede \{[^}]*\}/.exec(css)?.[0] ?? "";
+  assert.match(ledeRule, /text-wrap:\s*balance/);
+  assert.equal(ledeRule.includes("max-width"), false);
+  assert.equal(css.includes('.lede[data-lede="review"]'), false);
   assert.match(dialog, /role="dialog"/);
   assert.match(dialog, /aria-modal="true"/);
   assert.match(dialog, /Escape/);
