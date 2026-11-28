@@ -117,7 +117,7 @@ test("scrolling past the front does not clear a note outline; turning the frame 
   assert.match(watcher, /if \(!turned\) return/);
   assert.match(watcher, /noteNotesViewed\(localStorage/);
   assert.equal(watcher.includes("IntersectionObserver"), false);
-  assert.equal((print.match(/new IntersectionObserver/g) ?? []).length, 2);
+  assert.equal((print.match(/new IntersectionObserver/g) ?? []).length, 3);
   assert.match(print, /data-note-unseen=\{noteFresh \? "true" : undefined\}/);
   assert.match(print, /noteSignal && item\.onFeed && noteRev >= 0 && frameHasUnseenNote/);
   assert.match(css, /\.frame-stage\[data-note-unseen="true"\] \.frame/);

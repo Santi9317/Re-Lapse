@@ -20,3 +20,15 @@ export function pickNoteHand(): NoteHand {
 export function photoBackOpens(mine: boolean): boolean {
   return mine;
 }
+
+/**
+ * A feed frame that has been on screen comes back as the photo once it has left.
+ * A frame that has not been seen yet stays as it is, and so does one still in view.
+ */
+export function photoReturnsToFront(input: {
+  feed: boolean;
+  wasVisible: boolean;
+  intersecting: boolean;
+}): boolean {
+  return input.feed && input.wasVisible && !input.intersecting;
+}
