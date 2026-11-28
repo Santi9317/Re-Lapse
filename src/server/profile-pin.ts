@@ -1,5 +1,6 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { sql, withTransaction, type Sql } from "@/lib/db";
+import { HttpError } from "@/server/http";
 import { budgetPhone } from "@/server/phone-budget";
 import { labPinOpen, namePinOpen, pinNameKey, pinRestoreDecision, rescueLabRoom, rescueRoom } from "@/server/pin";
 import { hashProfilePin } from "@/server/quota";
@@ -58,20 +59,41 @@ export async function recoveryPinSet(token: string): Promise<boolean> {
   return /^[0-9a-f]{64}$/i.test(hash);
 }
 
+/** Shown when a stored hash still rejects these digits. It names no other profile. */
+export const PIN_SAVE_RETRY = "Pick another six digits and try again.";
+
+function pinHashConflict(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const row = error as { code?: unknown; constraint?: unknown; message?: unknown };
+  if (row.code !== "23505") return false;
+  const constraint = typeof row.constraint === "string" ? row.constraint : "";
+  const message = typeof row.message === "string" ? row.message : "";
+  return constraint.includes("pin_hash") || message.includes("pin_hash");
+}
+
 /**
  * Stores this camera's hash only. Another camera is not read, so the same
  * digits can belong to a different name and the choice does not say so.
+ * A unique index that still rejects those digits rolls the write back and
+ * asks for six more. The answer does not say they belong to someone else.
  */
 export async function saveRecoveryPin(token: string, pin: string): Promise<boolean> {
   if (!isUuid(token)) return false;
   const hash = await hashProfilePin(pin);
-  await sql(
-    `insert into cameras (token, created_at, pin_hash)
-     values ($1, now(), $2)
-     on conflict (token) do update set pin_hash = excluded.pin_hash`,
-    [token, hash],
-  );
-  await sql(`update profiles set pin_hash = $2 where shooter_token = $1`, [token, hash]);
+  try {
+    await withTransaction(async (q) => {
+      await q(
+        `insert into cameras (token, created_at, pin_hash)
+         values ($1, now(), $2)
+         on conflict (token) do update set pin_hash = excluded.pin_hash`,
+        [token, hash],
+      );
+      await q(`update profiles set pin_hash = $2 where shooter_token = $1`, [token, hash]);
+    });
+  } catch (error) {
+    if (pinHashConflict(error)) throw new HttpError(409, PIN_SAVE_RETRY);
+    throw error;
+  }
   return true;
 }
 
