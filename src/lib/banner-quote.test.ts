@@ -41,7 +41,10 @@ test("the banner dialog uses the sleeve's quotes, and Shoot does not open it", (
   assert.match(offer, /<h1 className="word">/);
   assert.match(offer, /<button[^>]*onClick=\{openBannerQuote\}[^>]*>\s*Re-Lapse ✨\s*<\/button>/);
   assert.match(desk, /drawInspiration\(localStorage\)/);
-  assert.match(app, /Let them lapse\. Develop when the clock hits zero, tinker with the bath\. 🧪/);
+  assert.match(
+    app,
+    /Photos are cooking\. Develop when the clock hits zero, or go into the darkroom to adjust the chemistry and optimize filter for Daylight or Night photos\./,
+  );
   assert.match(dialog, /role="dialog"/);
   assert.match(dialog, /aria-modal="true"/);
   assert.match(dialog, /Escape/);

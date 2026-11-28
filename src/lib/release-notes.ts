@@ -5,7 +5,8 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "This is 1.85.0. The walk through every tab is more than a patch.",
+  "The home line says photos are cooking, and to develop at zero or open the darkroom.",
+  "The date stamp is smaller and centered at the bottom. Back stays there while you scroll.",
 ] as const;
 
 export type PublishedRelease = {

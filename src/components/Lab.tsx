@@ -267,15 +267,23 @@ export function Lab({
   });
 
   return (
-    <PullRefresh data-screen="lab" data-lab-view={screen} onRefresh={() => loadRef.current()}>
-      {leading}
+    <PullRefresh
+      data-screen="lab"
+      data-lab-view={screen}
+      onRefresh={() => loadRef.current()}
+      dock={
+        <>
+          <DateStampToggle stamp={stamp} onToggle={toggleStamp} />
+          {leading}
+        </>
+      }
+    >
       {screen === "darkroom" ? (
         <h2 className="section" data-darkroom-title>
           Darkroom
         </h2>
       ) : null}
       {error ? <p className="error">{error}</p> : null}
-      <DateStampToggle stamp={stamp} onToggle={toggleStamp} />
       {visible.length === 0 ? (
         screen === "darkroom" ? (
           <div className="empty">

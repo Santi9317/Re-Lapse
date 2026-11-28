@@ -443,17 +443,19 @@ export function Rolls({
         data-status={eventDetail.status}
         data-invite-only={eventDetail.inviteOnly ? "yes" : "no"}
         onRefresh={() => refreshEventRef.current()}
+        dock={
+          <button
+            className="ghost back"
+            type="button"
+            onClick={() => {
+              setEventDetail(null);
+              setTick((value) => value + 1);
+            }}
+          >
+            ← {lane === "capsules" ? "Time Capsules" : "Keepsakes"}
+          </button>
+        }
       >
-        <button
-          className="ghost back"
-          type="button"
-          onClick={() => {
-            setEventDetail(null);
-            setTick((value) => value + 1);
-          }}
-        >
-          ← {lane === "capsules" ? "Time Capsules" : "Keepsakes"}
-        </button>
         <span className="pill" data-status={eventDetail.status}>{line}</span>
         <h2 className="word" style={{ fontSize: 40, marginTop: 10 }}>{eventDetail.name}</h2>
         <p className="fine">{eventMeta(eventDetail)}</p>
@@ -784,10 +786,12 @@ export function Rolls({
       <PullRefresh
         data-screen={lane === "galleries" ? "keepsakes-galleries" : "keepsakes-capsules"}
         onRefresh={() => loadRef.current()}
+        dock={
+          <button className="ghost back" type="button" onClick={() => setLane("hub")}>
+            ← Keepsakes
+          </button>
+        }
       >
-        <button className="ghost back" type="button" onClick={() => setLane("hub")}>
-          ← Keepsakes
-        </button>
         {error || joinNotice ? <p className="error">{error || joinNotice}</p> : null}
         {lane === "galleries" ? galleriesPane : capsulesPane}
       </PullRefresh>

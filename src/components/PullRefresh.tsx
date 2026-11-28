@@ -32,6 +32,7 @@ export function PullRefresh({
   className,
   scroll = true,
   scrollerRef,
+  dock = null,
   children,
   ...rest
 }: {
@@ -41,6 +42,8 @@ export function PullRefresh({
   scroll?: boolean;
   /** The scrolling body, so a tab can jump back to the top. */
   scrollerRef?: Ref<HTMLDivElement | null>;
+  /** Stays at the bottom of the page while the body scrolls. */
+  dock?: ReactNode;
   children: ReactNode;
 } & Omit<HTMLAttributes<HTMLDivElement>, "onRefresh" | "className" | "children">) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -287,6 +290,7 @@ export function PullRefresh({
       >
         {children}
       </div>
+      {dock ? <div className="screen-dock">{dock}</div> : null}
     </div>
   );
 }

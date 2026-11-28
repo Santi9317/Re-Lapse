@@ -71,3 +71,23 @@ test("pull to refresh stays off Shoot and on the other tabs, and a pull does not
   assert.equal(app.includes("getUserMedia"), false);
   assert.equal(app.includes("skipWaiting"), false);
 });
+
+test("a return button stays in the dock while the page scrolls", () => {
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const pull = read("../components/PullRefresh.tsx");
+  const css = read("../app/globals.css");
+  assert.ok(pull.indexOf('className="screen-dock"') > pull.indexOf("className={bodyClass}"));
+  assert.match(css, /\.screen-dock \{[^}]*flex:\s*none/);
+  const sleeve = read("../components/Sleeve.tsx");
+  assert.match(sleeve.slice(sleeve.indexOf('className="screen-dock"')), /className="ghost back"/);
+  assert.match(sleeve, /className="sleeve-scroll"/);
+  for (const file of ["Gallery.tsx", "Rolls.tsx", "Profile.tsx"]) {
+    const source = read(`../components/${file}`);
+    const backs = [...source.matchAll(/className="ghost back"/g)];
+    assert.ok(backs.length > 0, file);
+    for (const back of backs) {
+      const before = source.slice(0, back.index);
+      assert.ok(before.lastIndexOf("dock={") > before.lastIndexOf("</PullRefresh>"), file);
+    }
+  }
+});

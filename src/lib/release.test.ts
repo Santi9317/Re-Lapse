@@ -44,12 +44,14 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(
     [...RELEASE_NOTES],
     [
-      "This is 1.85.0. The walk through every tab is more than a patch.",
+      "The home line says photos are cooking, and to develop at zero or open the darkroom.",
+      "The date stamp is smaller and centered at the bottom. Back stays there while you scroll.",
     ],
   );
   const notes = RELEASE_NOTES.join("\n");
   const lower = notes.toLowerCase();
   for (const older of [
+    "This is 1.85.0. The walk through every tab is more than a patch.",
     "The walk follows one photo from the shutter through Keepsakes.",
     "Feed steps still light only the Feed tab.",
     "Shoot no longer shows the DISPOSABLE label.",

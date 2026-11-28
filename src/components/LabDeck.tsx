@@ -92,7 +92,7 @@ export function LabDeck({
     const saved = readDateStamp();
     stampRef.current = saved;
     setStamp(saved);
-  }, []);
+  }, [place]);
 
   function toggleStamp() {
     const next = !stampRef.current;
@@ -413,14 +413,18 @@ export function LabDeck({
 
   if (place === "select") {
     return (
-      <PullRefresh data-screen="lab" data-lab-view="select" onRefresh={() => loadRef.current()}>
+      <PullRefresh
+        data-screen="lab"
+        data-lab-view="select"
+        onRefresh={() => loadRef.current()}
+        dock={<DateStampToggle stamp={stamp} onToggle={toggleStamp} />}
+      >
         <div className="lab-switch">
           <button type="button" data-open-darkroom onClick={() => setPlace("darkroom")}>
             Darkroom{developing > 0 ? ` · ${developing}` : ""}
           </button>
         </div>
         {error ? <p className="error">{error}</p> : null}
-        <DateStampToggle stamp={stamp} onToggle={toggleStamp} />
         {readyCount > 0 ? (
           <div className="lab-ready">
             <div className="sealed-frame" aria-hidden="true">

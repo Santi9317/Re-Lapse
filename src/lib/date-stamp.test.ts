@@ -33,7 +33,18 @@ test("the shutter sends the frame, the date switch lives with the prints, and th
 
   assert.match(lab, /className="stamp-toggle"/);
   assert.match(lab, /data-date-stamp=\{stamp \? "on" : "off"\}/);
-  assert.match(lab, /developStampDate\(stampRef\.current, item\.capturedAt\)/);
+  assert.match(lab, /developFrame\(\{ id: item\.id, capturedAt: item\.capturedAt \}, \{ chemistry, stamp: stampRef\.current \}\)/);
+  const frame = readFileSync(new URL("./develop-frame.ts", import.meta.url), "utf8");
+  assert.match(frame, /developStampDate\(options\.stamp, item\.capturedAt\)/);
+  const deck = readFileSync(new URL("../components/LabDeck.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(deck, /dock=\{<DateStampToggle stamp=\{stamp\} onToggle=\{toggleStamp\} \/>\}/);
+  const labDock = lab.slice(lab.indexOf("dock={"), lab.indexOf("data-darkroom-title"));
+  assert.match(labDock, /<DateStampToggle/);
+  assert.match(labDock, /\{leading\}/);
+  assert.match(css, /\.stamp-toggle \{[^}]*grid-template-columns:\s*1fr 1fr 1fr/);
+  assert.match(css, /\.stamp-toggle \{[^}]*width:\s*min\(100%,\s*280px\)/);
+  assert.match(css, /\.screen-dock \{[^}]*align-items:\s*center/);
   assert.match(lab, /<CaptionField/);
   assert.equal(lab.includes("No caption."), false);
 

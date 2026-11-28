@@ -343,9 +343,11 @@ h1.word button {
   bottom: 0;
   background: linear-gradient(to top, #0c0a16 0 72%, rgba(12, 10, 22, 0));
 }
-.phone.pin-tabs .scroll,
-.phone.pin-tabs .sleeve {
+.phone.pin-tabs .scroll {
   padding-bottom: calc(20px + var(--tabbar));
+}
+.phone.pin-tabs .pull-host:has(> .screen-dock) > .scroll {
+  padding-bottom: 16px;
 }
 
 .nav button {
@@ -763,15 +765,32 @@ h1.word button {
 .scroll > .stamp-toggle {
   margin-bottom: 14px;
 }
+.screen-dock {
+  flex: none;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 16px calc(8px + var(--tabbar, 0px));
+  background: linear-gradient(to top, #0c0a16 0 78%, rgba(12, 10, 22, 0));
+}
+.screen-dock .back {
+  margin: 0;
+  width: auto;
+}
 .stamp-toggle {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 52px;
-  padding: 8px 12px 8px 14px;
-  border-radius: 16px;
+  justify-items: center;
+  width: min(100%, 280px);
+  min-height: 40px;
+  margin-inline: auto;
+  padding: 6px 8px;
+  border-radius: 14px;
   border: 1px solid rgba(180, 150, 255, 0.28);
   background: rgba(255, 255, 255, 0.04);
   color: var(--muted);
@@ -812,10 +831,9 @@ h1.word button {
   box-shadow: 0 0 18px rgba(255, 87, 20, 0.16);
 }
 .stamp-imprint {
-  flex: none;
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 11px;
   letter-spacing: 0.04em;
   color: rgba(255, 87, 20, 0.34);
 }
@@ -824,29 +842,29 @@ h1.word button {
   text-shadow: 1px 1px 0 rgba(50, 16, 0, 0.55);
 }
 .stamp-copy {
-  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 1px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  font-size: 12px;
+  font-size: 10px;
   line-height: 1.15;
+  text-align: center;
 }
 .stamp-copy span {
   letter-spacing: 0.16em;
-  font-size: 10px;
+  font-size: 9px;
   color: var(--faint);
 }
 .stamp-toggle[data-date-stamp="on"] .stamp-copy span {
   color: var(--amber);
 }
 .stamp-track {
-  flex: none;
-  width: 46px;
-  height: 26px;
-  padding: 3px;
+  width: 34px;
+  height: 20px;
+  padding: 2px;
   border-radius: 999px;
   display: flex;
   align-items: center;
@@ -854,8 +872,8 @@ h1.word button {
   border: 1px solid rgba(180, 150, 255, 0.35);
 }
 .stamp-track span {
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: #6d5a96;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
@@ -2548,9 +2566,16 @@ button.byline .byline-name { text-decoration: underline; text-underline-offset: 
   position: absolute;
   inset: 0;
   z-index: 4;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: #0c0a16;
-  padding: 14px 16px 28px;
+}
+.sleeve-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 16px 16px;
 }
 .sleeve .back { width: auto; }
 .sleeve-list {
