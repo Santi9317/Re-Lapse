@@ -35,8 +35,11 @@ test("the walk follows one photo from shoot through keepsakes", () => {
   const lab = FEATURE_WALK.find((step) => step.id === "lab");
   const recap = FEATURE_WALK.find((step) => step.id === "recap");
   const keepsakes = FEATURE_WALK.find((step) => step.id === "keepsakes");
-  assert.match(shoot?.line ?? "", /round button takes the picture/);
-  assert.equal(flip?.line, "Double-tap or tap the flip button to swap cameras.");
+  assert.equal(
+    shoot?.line,
+    "The shutter button takes the picture. It then goes to the lab, it develops, and then you send it to the Feed.",
+  );
+  assert.equal(flip?.line, "Double-tap the screen, or tap the flip button to swap cameras.");
   assert.match(own?.line ?? "", /Load a frame/);
   assert.equal(
     counter?.line,

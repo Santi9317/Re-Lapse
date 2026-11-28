@@ -39,14 +39,14 @@ export const FEATURE_WALK: readonly FeatureWalkStep[] = [
     tab: "shoot",
     kicker: "Shoot",
     title: "Take a photo",
-    line: "The round button takes the picture. It waits, then you develop it onto the Feed.",
+    line: "The shutter button takes the picture. It then goes to the lab, it develops, and then you send it to the Feed.",
   },
   {
     id: "flip",
     tab: "shoot",
     kicker: "Shoot",
     title: "Flip the camera",
-    line: "Double-tap or tap the flip button to swap cameras.",
+    line: "Double-tap the screen, or tap the flip button to swap cameras.",
   },
   {
     id: "own",
