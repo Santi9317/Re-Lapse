@@ -5,8 +5,7 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "On the back is centered.",
-  "The signatures sample flips itself: a blue ring, the note, then the front.",
+  "Keepsakes says to put your art in the Gallery it deserves, or to open and seal a timecapsule.",
 ] as const;
 
 export type PublishedRelease = {
