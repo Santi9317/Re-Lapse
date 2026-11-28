@@ -5,7 +5,7 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "Take a Look sits inside the Artist Recap wrap-up and opens the photos with new notes and reactions.",
+  "If a recovery PIN doesn't save, pick another six digits and try again.",
 ] as const;
 
 export type PublishedRelease = {
