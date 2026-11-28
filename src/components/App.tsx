@@ -19,7 +19,7 @@ import { recallStickers } from "@/lib/sticker-seen";
 import { restorePhone } from "@/lib/identity";
 import { readStorage, writeStorage } from "@/lib/shell";
 import { tabTapHomes } from "@/lib/tab-home";
-import { FEATURE_WALK_KEY, featureWalkSeen, type FeatureWalkStep } from "@/lib/walkthrough";
+import { FEATURE_WALK, FEATURE_WALK_KEY, featureWalkSeen, walkPhotoSource, walkTab, type FeatureWalkStep } from "@/lib/walkthrough";
 import { drawInspiration, type Quote } from "@/lib/quotes";
 import { shouldReloadOnPageSignal, shouldReloadOnTabChange, type MainTab } from "@/lib/refresh";
 import type { EventRoll, FeedItem, GalleryRoll } from "@/lib/types";
@@ -149,6 +149,8 @@ function CameraDesk() {
   const [recapDone, setRecapDone] = useState(false);
   const [walkOpen, setWalkOpen] = useState(false);
   const [walkStep, setWalkStep] = useState<FeatureWalkStep["id"] | null>(null);
+  const [walkSrc, setWalkSrc] = useState<string | null>(null);
+  const justTakenRef = useRef<string | null>(null);
   const [homeTick, setHomeTick] = useState(0);
 
   function openBannerQuote() {
@@ -186,8 +188,16 @@ function CameraDesk() {
     setWalkStep(null);
   }
 
-  function openWalk() {
-    setWalkStep("feed");
+  function rememberShot(blob: Blob) {
+    const url = URL.createObjectURL(blob);
+    const previous = justTakenRef.current;
+    justTakenRef.current = url;
+    if (previous) URL.revokeObjectURL(previous);
+  }
+
+  function openWalk(fromMenu = false) {
+    setWalkSrc(walkPhotoSource({ fromMenu, justTaken: justTakenRef.current }));
+    setWalkStep(FEATURE_WALK[0].id);
     setWalkOpen(true);
   }
 
@@ -342,8 +352,9 @@ function CameraDesk() {
   return (
     <div className="desk">
       <div
-        className={tab === "shoot" && !(walkOpen && (walkStep ?? "feed") === "feed") ? "phone" : "phone pin-tabs"}
-        data-walk-step={walkOpen ? (walkStep ?? "feed") : undefined}
+        className={tab === "shoot" && !walkOpen ? "phone" : "phone pin-tabs"}
+        data-walk-step={walkOpen ? (walkStep ?? FEATURE_WALK[0].id) : undefined}
+        data-walk-tab={walkOpen ? walkTab(walkStep ?? FEATURE_WALK[0].id) : undefined}
       >
         {bannerOpensQuote(tab) ? (
           <header className="top">
@@ -368,6 +379,7 @@ function CameraDesk() {
                 setLabRevision((value) => value + 1);
                 setLabCount((count) => count + 1);
               }}
+              onCaptured={rememberShot}
             />
           </div>
           {tab === "lab" ? (
@@ -409,7 +421,7 @@ function CameraDesk() {
                     setGalleryRoll(gallery);
                     chooseTab("shoot");
                   }}
-                  onFeatureWalk={openWalk}
+                  onFeatureWalk={() => openWalk(true)}
                   onProfileCreated={openWalk}
                   homeTick={homeTick}
                 />
@@ -460,7 +472,7 @@ function CameraDesk() {
           ))}
         </nav>
         {bannerQuote ? <QuoteDialog quote={bannerQuote} onClose={closeBannerQuote} /> : null}
-        {walkOpen ? <FeatureWalk onDone={finishWalk} onStep={setWalkStep} /> : null}
+        {walkOpen ? <FeatureWalk onDone={finishWalk} onStep={setWalkStep} photo={walkSrc ?? undefined} /> : null}
         <ShellPrompts />
       </div>
     </div>

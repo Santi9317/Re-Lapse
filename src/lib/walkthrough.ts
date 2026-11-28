@@ -1,14 +1,19 @@
 /**
- * One walk through the Feed, then emojis, then signatures.
- * The first step is the Feed tab itself. The sample photo comes after that.
- * Everyone sees it on the next open. After that it waits for a new profile,
- * or for Feature Walkthrough in the You menu. The sample is not saved.
+ * One walk follows a single photo: Shoot, the lab, the Feed, then Keepsakes.
+ * The You menu always uses the sample photo. A walk that can start from a
+ * photo just taken uses that photo instead. The sample is not saved.
  */
 
 export const FEATURE_WALK_KEY = "relapse.featureWalk";
 
+/** The photo the menu walk shows when no fresh shot is used. */
+export const WALK_SAMPLE_PHOTO = "/recap/roof.png";
+
+export type WalkTab = "shoot" | "lab" | "feed" | "rolls";
+
 export type FeatureWalkStep = {
-  id: "feed" | "emoji" | "signatures";
+  id: "shoot" | "flip" | "own" | "counter" | "lab" | "feed" | "emoji" | "signatures" | "recap" | "keepsakes";
+  tab: WalkTab;
   kicker: string;
   title: string;
   line: string;
@@ -16,30 +21,92 @@ export type FeatureWalkStep = {
 
 export const FEATURE_WALK: readonly FeatureWalkStep[] = [
   {
+    id: "shoot",
+    tab: "shoot",
+    kicker: "Shoot",
+    title: "Take a photo",
+    line: "The round button takes the picture. It waits, then you develop it onto the Feed.",
+  },
+  {
+    id: "flip",
+    tab: "shoot",
+    kicker: "Shoot",
+    title: "Flip the camera",
+    line: "Double-tap the viewfinder, or tap the flip button, to swap the front camera and the back camera.",
+  },
+  {
+    id: "own",
+    tab: "shoot",
+    kicker: "Shoot",
+    title: "Your own frame",
+    line: "Load a frame to send a picture you already have. It waits and develops the same way a shutter shot does.",
+  },
+  {
+    id: "counter",
+    tab: "shoot",
+    kicker: "Shoot",
+    title: "The counter",
+    line: "400 is the print this camera makes. The number after the dot is how many frames this camera has sent.",
+  },
+  {
+    id: "lab",
+    tab: "lab",
+    kicker: "Lab",
+    title: "Develop",
+    line: "The frame waits, then Darkroom can give it Daylight or Night. Develop opens it, one photo at a time.",
+  },
+  {
     id: "feed",
+    tab: "feed",
     kicker: "Feed",
     title: "The Feed",
     line: "Shared photos show up here. Frames stay live for a week, then they lapse.",
   },
   {
     id: "emoji",
+    tab: "feed",
     kicker: "Emoji Stickers",
     title: "On a frame",
     line: "Double tap a frame to react with an emoji. Tap the emoji once to see details. Hold it down and drag it to move. Newly added emojis glow blue.",
   },
   {
     id: "signatures",
+    tab: "feed",
     kicker: "Signatures",
     title: "On the back",
     line: "Frames with new signatures glow blue. Tap frames once to flip them over and write on the back.",
   },
+  {
+    id: "recap",
+    tab: "feed",
+    kicker: "Feed",
+    title: "Since you looked",
+    line: "New frames open as a swipe recap, then a wrap-up of new notes and reactions.",
+  },
+  {
+    id: "keepsakes",
+    tab: "rolls",
+    kicker: "Keepsakes",
+    title: "Keep it",
+    line: "Put your art in the gallery it deserves, or open and seal a timecapsule.",
+  },
 ];
+
+export function walkTab(id: FeatureWalkStep["id"] | null | undefined): WalkTab {
+  return FEATURE_WALK.find((step) => step.id === id)?.tab ?? FEATURE_WALK[0].tab;
+}
+
+/** The menu walk always uses the sample. Any other start can carry a photo just taken. */
+export function walkPhotoSource(input: { fromMenu: boolean; justTaken: string | null }): string {
+  if (input.fromMenu || !input.justTaken) return WALK_SAMPLE_PHOTO;
+  return input.justTaken;
+}
 
 export function featureWalkSeen(raw: string | null): boolean {
   return raw === "seen";
 }
 
-/** How long each beat of the signatures sample stays up. */
+/** How long each beat of a playing sample stays up. */
 export const SIGNATURE_SAMPLE_MS = 3000;
 
 export type SignatureSampleBeat = "ring" | "note" | "clear";
@@ -53,6 +120,16 @@ export function signatureSampleBeat(tick: number): SignatureSampleBeat {
   if (phase === 0) return "ring";
   if (phase === 1) return "note";
   return "clear";
+}
+
+export type LabSampleBeat = "wait" | "bath" | "ready";
+
+/** Waiting, then the darkroom baths, then the frame ready to develop. */
+export function labSampleBeat(tick: number): LabSampleBeat {
+  const phase = ((Math.floor(tick) % 3) + 3) % 3;
+  if (phase === 0) return "wait";
+  if (phase === 1) return "bath";
+  return "ready";
 }
 
 /**

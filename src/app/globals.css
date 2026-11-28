@@ -3222,18 +3222,19 @@ button.byline .byline-name { text-decoration: underline; text-underline-offset: 
   .lab-swipe-card { transition: none; }
 }
 
-.phone[data-walk-step="feed"] .nav {
+.phone[data-walk-tab] .nav {
   z-index: 32;
 }
-.phone[data-walk-step] .nav button[aria-pressed="true"]:not([data-nav="feed"]) {
+.phone[data-walk-tab] .nav button[aria-pressed="true"] {
   color: var(--faint);
   background: none;
   text-shadow: none;
   box-shadow: none;
 }
-.phone[data-walk-step="feed"] .nav button[data-nav="feed"],
-.phone[data-walk-step="emoji"] .nav button[data-nav="feed"],
-.phone[data-walk-step="signatures"] .nav button[data-nav="feed"] {
+.phone[data-walk-tab="shoot"] .nav button[data-nav="shoot"],
+.phone[data-walk-tab="lab"] .nav button[data-nav="lab"],
+.phone[data-walk-tab="feed"] .nav button[data-nav="feed"],
+.phone[data-walk-tab="rolls"] .nav button[data-nav="rolls"] {
   color: var(--blue);
   background: rgba(58, 212, 255, 0.18);
   text-shadow: none;
@@ -3253,8 +3254,6 @@ button.byline .byline-name { text-decoration: underline; text-underline-offset: 
     radial-gradient(ellipse at 50% 30%, rgba(180, 75, 255, 0.2), transparent 46%),
     rgba(7, 6, 15, 0.96);
   overflow: auto;
-}
-.feature-walk[data-step="feed"] {
   bottom: calc(64px + var(--safe-bottom));
 }
 .feature-walk h2 {
@@ -3263,10 +3262,6 @@ button.byline .byline-name { text-decoration: underline; text-underline-offset: 
   font-size: 28px;
   line-height: 1.2;
   margin: 0;
-}
-.feature-walk[data-step="feed"] h2,
-.feature-walk[data-step="emoji"] h2,
-.feature-walk[data-step="signatures"] h2 {
   text-align: center;
 }
 .feature-walk[data-step="emoji"] .kicker {
@@ -3305,6 +3300,19 @@ button.byline .byline-name { text-decoration: underline; text-underline-offset: 
     0 2px 0 rgba(90, 60, 40, 0.18),
     0 6px 12px rgba(20, 10, 8, 0.28);
   pointer-events: none;
+}
+.feature-walk-chip {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 18px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 999px;
+  background: rgba(7, 6, 15, 0.72);
+  color: #f6f2ff;
+  text-align: center;
+  font-size: 13px;
 }
 .feature-walk-frame img {
   width: 100%;

@@ -5,17 +5,50 @@ import {
   FEATURE_WALK,
   FEATURE_WALK_KEY,
   SIGNATURE_SAMPLE_MS,
+  WALK_SAMPLE_PHOTO,
   featureWalkDue,
   featureWalkSeen,
+  labSampleBeat,
   signatureSampleBeat,
+  walkPhotoSource,
+  walkTab,
 } from "./walkthrough.ts";
 
-test("the walk is the feed, then emojis, then signatures", () => {
+test("the walk follows one photo from shoot through keepsakes", () => {
   assert.deepEqual(
     FEATURE_WALK.map((step) => step.id),
-    ["feed", "emoji", "signatures"],
+    ["shoot", "flip", "own", "counter", "lab", "feed", "emoji", "signatures", "recap", "keepsakes"],
   );
-  const [feed, emoji, signatures] = FEATURE_WALK;
+  assert.deepEqual(
+    FEATURE_WALK.map((step) => step.tab),
+    ["shoot", "shoot", "shoot", "shoot", "lab", "feed", "feed", "feed", "feed", "rolls"],
+  );
+  const feed = FEATURE_WALK.find((step) => step.id === "feed");
+  const emoji = FEATURE_WALK.find((step) => step.id === "emoji");
+  const signatures = FEATURE_WALK.find((step) => step.id === "signatures");
+  const shoot = FEATURE_WALK.find((step) => step.id === "shoot");
+  const flip = FEATURE_WALK.find((step) => step.id === "flip");
+  const own = FEATURE_WALK.find((step) => step.id === "own");
+  const counter = FEATURE_WALK.find((step) => step.id === "counter");
+  const lab = FEATURE_WALK.find((step) => step.id === "lab");
+  const recap = FEATURE_WALK.find((step) => step.id === "recap");
+  const keepsakes = FEATURE_WALK.find((step) => step.id === "keepsakes");
+  assert.match(shoot?.line ?? "", /round button takes the picture/);
+  assert.match(flip?.line ?? "", /Double-tap the viewfinder/);
+  assert.match(own?.line ?? "", /Load a frame/);
+  assert.match(counter?.line ?? "", /how many frames this camera has sent/);
+  assert.match(lab?.line ?? "", /Daylight or Night/);
+  assert.match(recap?.line ?? "", /swipe recap/);
+  assert.match(keepsakes?.line ?? "", /gallery it deserves/);
+  for (const step of FEATURE_WALK) assert.equal(walkTab(step.id), step.tab);
+  assert.equal(WALK_SAMPLE_PHOTO, "/recap/roof.png");
+  assert.equal(walkPhotoSource({ fromMenu: true, justTaken: "blob:shot" }), WALK_SAMPLE_PHOTO);
+  assert.equal(walkPhotoSource({ fromMenu: false, justTaken: "blob:shot" }), "blob:shot");
+  assert.equal(walkPhotoSource({ fromMenu: false, justTaken: null }), WALK_SAMPLE_PHOTO);
+  assert.deepEqual(
+    [0, 1, 2, 3].map((tick) => labSampleBeat(tick)),
+    ["wait", "bath", "ready", "wait"],
+  );
   assert.equal(feed?.title, "The Feed");
   assert.equal(feed?.title.includes("Frames from this link"), false);
   assert.equal(feed?.line, "Shared photos show up here. Frames stay live for a week, then they lapse.");
@@ -70,15 +103,15 @@ test("the walk is a sample, not a standing tip, and the menu can start it", () =
   const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(walk, /sample is not saved/);
   assert.match(feature, /data-sample-photo/);
-  assert.match(feature, /step\.id !== "feed"/);
+  assert.match(feature, /stepId === "feed"/);
   assert.match(feature, /data-sample-emoji/);
   assert.match(feature, /data-sample-unread/);
-  assert.match(feature, /step\.id === "signatures"/);
+  assert.match(feature, /stepId === "signatures"/);
   assert.equal(feature.includes('step.id === "notes"'), false);
   assert.equal(feature.includes("Tap to turn it over"), false);
   assert.equal(feature.includes("localStorage"), false);
   assert.match(feature, /data-feature-walk/);
-  assert.match(feature, /\/recap\/roof\.png/);
+  assert.match(walk, /\/recap\/roof\.png/);
   assert.equal(feed.includes("WalkTip"), false);
   assert.equal(feed.includes("WalkMark"), false);
   assert.equal(feed.includes("useWalk"), false);
@@ -92,13 +125,14 @@ test("the walk is a sample, not a standing tip, and the menu can start it", () =
   assert.match(app, /FEATURE_WALK_KEY/);
   assert.match(app, /data-nav=\{id\}/);
   assert.match(app, /data-walk-step/);
-  assert.match(css, /data-walk-step="feed"/);
+  assert.match(css, /data-walk-tab="feed"/);
+  assert.match(css, /data-walk-tab="shoot"/);
   assert.match(css, /data-nav="feed"/);
-  assert.match(css, /\.phone\[data-walk-step\] \.nav button\[aria-pressed="true"\]:not\(\[data-nav="feed"\]\)/);
-  assert.match(
-    css,
-    /\.feature-walk\[data-step="feed"\] h2,\s*\.feature-walk\[data-step="emoji"\] h2,\s*\.feature-walk\[data-step="signatures"\] h2 \{[^}]*text-align:\s*center/,
-  );
+  assert.match(css, /\.phone\[data-walk-tab\] \.nav button\[aria-pressed="true"\]/);
+  assert.match(css, /\.feature-walk h2 \{[^}]*text-align:\s*center/);
+  assert.match(app, /data-walk-tab/);
+  assert.match(app, /openWalk\(true\)/);
+  assert.match(app, /onCaptured/);
   assert.match(feature, /SIGNATURE_SAMPLE_MS/);
   assert.match(feature, /data-signature-beat/);
   assert.match(feature, /The roof was still warm/);

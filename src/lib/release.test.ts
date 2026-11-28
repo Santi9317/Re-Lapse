@@ -44,14 +44,16 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(
     [...RELEASE_NOTES],
     [
-      "Shoot no longer shows the DISPOSABLE label.",
-      "The flip button shows a flip emoji and still flips the camera.",
-      "Tap the counter to read what 400 and the frame number mean.",
+      "The walk follows one photo from the shutter through Keepsakes.",
+      "Feed steps still light only the Feed tab.",
     ],
   );
   const notes = RELEASE_NOTES.join("\n");
   const lower = notes.toLowerCase();
   for (const older of [
+    "Shoot no longer shows the DISPOSABLE label.",
+    "The flip button shows a flip emoji and still flips the camera.",
+    "Tap the counter to read what 400 and the frame number mean.",
     "Keepsakes says to put your art in the Gallery it deserves, or to open and seal a timecapsule.",
     "On the back is centered.",
     "The signatures sample flips itself: a blue ring, the note, then the front.",
