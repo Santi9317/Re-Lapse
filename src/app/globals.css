@@ -3219,7 +3219,8 @@ button.byline .byline-name { text-decoration: underline; text-underline-offset: 
   margin: 0;
 }
 .feature-walk[data-step="feed"] h2,
-.feature-walk[data-step="emoji"] h2 {
+.feature-walk[data-step="emoji"] h2,
+.feature-walk[data-step="signatures"] h2 {
   text-align: center;
 }
 .feature-walk[data-step="emoji"] .kicker {

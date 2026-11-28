@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { FEATURE_WALK, FEATURE_WALK_KEY, featureWalkDue, featureWalkSeen } from "./walkthrough.ts";
+import {
+  FEATURE_WALK,
+  FEATURE_WALK_KEY,
+  SIGNATURE_SAMPLE_MS,
+  featureWalkDue,
+  featureWalkSeen,
+  signatureSampleBeat,
+} from "./walkthrough.ts";
 
 test("the walk is the feed, then emojis, then signatures", () => {
   assert.deepEqual(
@@ -22,11 +29,18 @@ test("the walk is the feed, then emojis, then signatures", () => {
   );
   assert.equal(/flip|signature|\bback\b/i.test(emoji?.line ?? ""), false);
 
-  assert.match(signatures?.line ?? "", /Tap once to flip the frame and write on the back/);
-  assert.match(signatures?.line ?? "", /Frames glow blue for new unopened signatures and for unread signatures/);
+  assert.equal(signatures?.title, "On the back");
+  assert.equal(
+    signatures?.line,
+    "Frames with new signatures glow blue. Tap frames once to flip them over and write on the back.",
+  );
   assert.equal((signatures?.line ?? "").match(/glow blue/gi)?.length, 1);
-  assert.match(signatures?.line ?? "", /sample is gone/);
   assert.equal(/emoji|Double-tap|drag|Remove/i.test(signatures?.line ?? ""), false);
+  assert.equal(SIGNATURE_SAMPLE_MS, 3000);
+  assert.deepEqual(
+    [0, 1, 2, 3, 4, 5].map((tick) => signatureSampleBeat(tick)),
+    ["ring", "note", "clear", "ring", "note", "clear"],
+  );
   const sentences = FEATURE_WALK.flatMap((step) =>
     step.line
       .split(/(?<=\.)\s+/)
@@ -83,8 +97,12 @@ test("the walk is a sample, not a standing tip, and the menu can start it", () =
   assert.match(css, /\.phone\[data-walk-step\] \.nav button\[aria-pressed="true"\]:not\(\[data-nav="feed"\]\)/);
   assert.match(
     css,
-    /\.feature-walk\[data-step="feed"\] h2,\s*\.feature-walk\[data-step="emoji"\] h2 \{[^}]*text-align:\s*center/,
+    /\.feature-walk\[data-step="feed"\] h2,\s*\.feature-walk\[data-step="emoji"\] h2,\s*\.feature-walk\[data-step="signatures"\] h2 \{[^}]*text-align:\s*center/,
   );
+  assert.match(feature, /SIGNATURE_SAMPLE_MS/);
+  assert.match(feature, /data-signature-beat/);
+  assert.match(feature, /The roof was still warm/);
+  assert.equal(feature.includes("flipSample"), false);
   assert.match(css, /\.feature-walk\[data-step="emoji"\] \.kicker \{[^}]*text-transform:\s*none/);
   assert.match(css, /\.feature-walk-frame\[data-sample-unread="true"\]/);
   assert.match(css, /\.feature-walk-emoji/);
