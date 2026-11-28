@@ -8,6 +8,7 @@ import { developBath } from "@/lib/chemistry";
 import { readDateStamp, writeDateStamp } from "@/lib/date-stamp";
 import { developFrame } from "@/lib/develop-frame";
 import { disposableDate } from "@/lib/format";
+import { labHomeEmpty } from "@/lib/lab-screen";
 import { commitSwipe, restoreSwipe, swipeTilt, swipeVerdict, type SwipeUndo, type SwipeVerdict } from "@/lib/lab-swipe";
 import type { Chemistry, LabItem, LabState } from "@/lib/types";
 
@@ -62,6 +63,7 @@ export function LabDeck({
   const [readyCount, setReadyCount] = useState(0);
   const [prints, setPrints] = useState<Print[]>([]);
   const [developing, setDeveloping] = useState(0);
+  const [developedWaiting, setDevelopedWaiting] = useState(0);
   const [undo, setUndo] = useState<SwipeUndo | null>(null);
   const [held, setHeld] = useState<Print | null>(null);
   const [error, setError] = useState("");
@@ -122,16 +124,19 @@ export function LabDeck({
         if (stop) return;
         const now = Date.now();
         let soupCount = 0;
+        let bathed = 0;
         const ready: Print[] = [];
         const byId = new Map(data.photos.map((photo) => [photo.id, photo]));
         for (const photo of data.photos) {
           const state = cardState(photo, now);
           if (state === "developing") soupCount += 1;
+          if (state === "developed" && !passed.current.has(photo.id) && !posted.current.has(photo.id)) bathed += 1;
           if (state === "ready" && !passed.current.has(photo.id) && !posted.current.has(photo.id)) ready.push(toPrint(photo));
         }
         readyRef.current = ready;
         setReadyCount(ready.length);
         setDeveloping(soupCount);
+        setDevelopedWaiting(bathed);
         if (placeRef.current === "swipe") {
           setPrints((current) => {
             const wanted = new Map<string, Print>();
@@ -430,9 +435,9 @@ export function LabDeck({
             </p>
           </div>
         ) : (
-          <div className="empty">
+          <div className="empty" data-developed-waiting={developedWaiting}>
             <h2>Nothing to develop.</h2>
-            <p>When a photo is ready, it shows up here as one frame.</p>
+            <p>{labHomeEmpty(developedWaiting)}</p>
           </div>
         )}
       </PullRefresh>

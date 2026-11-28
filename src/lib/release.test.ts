@@ -44,13 +44,15 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(
     [...RELEASE_NOTES],
     [
-      "Close out a timecapsule once it is back.",
-      "The frames you kept go on the feed and into a gallery, and it leaves the list.",
+      "A photo that hits zero stays until you keep or delete it, even after the app is closed.",
+      "A print you already developed, and have not kept or deleted, is in the darkroom.",
     ],
   );
   const notes = RELEASE_NOTES.join("\n");
   const lower = notes.toLowerCase();
   for (const older of [
+    "Close out a timecapsule once it is back.",
+    "The frames you kept go on the feed and into a gallery, and it leaves the list.",
     "How To is gone from You. Feature Walkthrough is the tour.",
     "Tap Ready to Develop on the large frame to open the photos.",
     "Swipe left to reject a print or right to send it. A caption goes with it when you wrote one.",
@@ -147,8 +149,6 @@ test("this publish carries the same notes the camera can show", () => {
     "A small undo sits with that swipe.",
     "Darkroom still lists each photo, including ones that are ready, with a bath for each.",
     "Keepsakes says to put your art in the Gallery it deserves, or to open and seal a timecapsule.",
-    "Tap Ready to Develop on the large frame to open the photos.",
-    "Swipe left to reject a print or right to send it. A caption goes with it when you wrote one.",
   ]) {
     assert.equal(notes.includes(older), false);
   }

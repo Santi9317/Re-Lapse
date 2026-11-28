@@ -80,11 +80,16 @@ function flag(value: unknown): boolean {
 }
 
 async function runReclaim(preserveToken?: string): Promise<void> {
+  // A personal frame that has not been developed yet stays in the lab.
+  // The countdown is five to thirty minutes, then the shooter keeps or deletes it.
+  // Closing the app does not drop that frame, and another camera taking a photo
+  // does not either. The picture is removed after 30 days, the same window as a
+  // print that was developed and never posted.
   await sql(
     `delete from photos
      where event_id is null
        and developed_at is null
-       and created_at < now() - interval '48 hours'`,
+       and created_at < now() - interval '30 days'`,
   );
   // A left swipe hides the frame immediately. Undo can still put it back.
   // Once that chance is gone, the picture itself goes.
@@ -210,15 +215,7 @@ async function countRows(table: "photos" | "albums" | "events"): Promise<number>
   return num(rows[0]?.n);
 }
 
-async function releaseAbandonedFrames(): Promise<void> {
-  await sql(
-    `delete from photos
-     where event_id is null
-       and developed_at is null
-       and created_at < now() - interval '35 minutes'`,
-  );
-}
-
+/** This camera's oldest frame, once its pool or the whole table is full. */
 async function dropOwnPhoto(token: string): Promise<boolean> {
   const rows = await sql<{ id: string }>(
     `delete from photos
@@ -334,7 +331,6 @@ async function fitCohort(
 
 async function fitPhotos(token: string): Promise<void> {
   await trimOwnPhotos(token);
-  await releaseAbandonedFrames();
   await fitCohort(token, "photos", PHOTO_CAP, YOUNG_PHOTO_CAP, dropOwnPhoto, "The lab needs a minute. Try again shortly.");
 }
 

@@ -5,8 +5,8 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "Close out a timecapsule once it is back.",
-  "The frames you kept go on the feed and into a gallery, and it leaves the list.",
+  "A photo that hits zero stays until you keep or delete it, even after the app is closed.",
+  "A print you already developed, and have not kept or deleted, is in the darkroom.",
 ] as const;
 
 export type PublishedRelease = {
