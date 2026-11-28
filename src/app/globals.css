@@ -3415,7 +3415,7 @@ button.sealed-frame {
   overflow: auto;
   bottom: calc(64px + var(--safe-bottom));
 }
-.feature-walk h2 {
+.feature-walk > h2 {
   font-family: var(--serif);
   font-weight: 500;
   font-size: 28px;
@@ -3491,8 +3491,7 @@ button.sealed-frame {
 }
 .feature-walk-shoot,
 .feature-walk-lab,
-.feature-walk-recap,
-.feature-walk-keepsakes {
+.feature-walk-recap {
   width: min(100%, 320px);
   margin: 4px auto;
   border-radius: 18px;
@@ -3617,20 +3616,67 @@ button.sealed-frame {
   text-align: center;
 }
 .feature-walk-recap-wrap p { margin: 0; }
-.feature-walk-keepsakes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 8px;
-  background: #07060f;
+.feature-walk-keepsakes.keepsakes-hub {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: none;
+  min-height: 360px;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
 }
-.feature-walk-keepsakes > span {
-  min-height: 92px;
-  flex-direction: column;
-  gap: 6px;
+.feature-walk-ready-photo {
+  position: relative;
+  overflow: hidden;
+  max-height: 168px;
+}
+.feature-walk-ready-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.feature-walk-ready-photo > span {
+  position: relative;
+  z-index: 1;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(18, 8, 28, 0.72);
+}
+.feature-walk-swipe {
+  position: relative;
   border-radius: 18px;
-  border: 1px solid rgba(180, 150, 255, 0.28);
-  background: #140c24;
-  color: var(--ink);
-  text-align: center;
+  overflow: hidden;
+  background: #12081c;
+}
+.feature-walk-swipe img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 168px;
+  object-fit: cover;
+  transition: transform 0.45s ease;
+}
+.feature-walk-swipe[data-verdict="feed"] img {
+  transform: translateX(36px) rotate(8deg);
+}
+.feature-walk-swipe[data-verdict="pass"] img {
+  transform: translateX(-36px) rotate(-8deg);
+}
+.feature-walk-lab .field {
+  display: block;
+  margin-top: 8px;
+  color: #8f7ab8;
+}
+.feature-walk-pane {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+}
+.feature-walk-pane .section {
+  margin: 0;
 }

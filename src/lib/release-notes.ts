@@ -7,6 +7,9 @@
 export const RELEASE_NOTES = [
   "The walk says the shutter button takes the picture. It develops, and then you send it to the Feed.",
   "The walk says to double-tap the screen, or tap the flip button, to swap cameras.",
+  "A ready photo can be swiped right to the Feed or left to reject it.",
+  "Daylight and Night are optimized filters on top of the Disposable 400 filter.",
+  "After Keepsakes, the walk explains a gallery and a timecapsule.",
 ] as const;
 
 export type PublishedRelease = {
