@@ -19,11 +19,11 @@ import {
 test("the walk follows one photo from shoot through keepsakes", () => {
   assert.deepEqual(
     FEATURE_WALK.map((step) => step.id),
-    ["shoot", "flip", "own", "counter", "darkroom", "review", "accept", "reject", "lab", "feed", "emoji", "signatures", "recap", "keepsakes", "galleries", "capsules"],
+    ["shoot", "flip", "own", "counter", "darkroom", "review", "accept", "reject", "feed", "emoji", "signatures", "recap", "keepsakes", "galleries", "capsules"],
   );
   assert.deepEqual(
     FEATURE_WALK.map((step) => step.tab),
-    ["shoot", "shoot", "shoot", "shoot", "lab", "lab", "lab", "lab", "lab", "feed", "feed", "feed", "feed", "rolls", "rolls", "rolls"],
+    ["shoot", "shoot", "shoot", "shoot", "lab", "lab", "lab", "lab", "feed", "feed", "feed", "feed", "rolls", "rolls", "rolls"],
   );
   const feed = FEATURE_WALK.find((step) => step.id === "feed");
   const emoji = FEATURE_WALK.find((step) => step.id === "emoji");
@@ -36,7 +36,6 @@ test("the walk follows one photo from shoot through keepsakes", () => {
   const accept = FEATURE_WALK.find((step) => step.id === "accept");
   const reject = FEATURE_WALK.find((step) => step.id === "reject");
   const darkroom = FEATURE_WALK.find((step) => step.id === "darkroom");
-  const lab = FEATURE_WALK.find((step) => step.id === "lab");
   const galleries = FEATURE_WALK.find((step) => step.id === "galleries");
   const capsules = FEATURE_WALK.find((step) => step.id === "capsules");
   const recap = FEATURE_WALK.find((step) => step.id === "recap");
@@ -57,11 +56,11 @@ test("the walk follows one photo from shoot through keepsakes", () => {
   assert.equal(accept?.line, "Swipe right to send it to the Feed...");
   assert.equal(reject?.title, "Ready to Develop");
   assert.equal(reject?.line, "...or swipe left to reject it.");
+  assert.equal(darkroom?.title, "In the Lab");
   assert.equal(
     darkroom?.line,
-    "The frame waits in Darkroom. Daylight and Night are optimized filters for those conditions, added on top of the Disposable 400 filter.",
+    "The frame waits in the Lab. In the Darkroom, Daylight and Night filters can be added on top of the Disposable 400 filter to optimize for those conditions.",
   );
-  assert.equal(lab?.line, "Develop opens it, one photo at a time.");
   assert.equal(
     recap?.line,
     "New frames open as a swipe recap. A wrap-up of new notes and reactions on your frames is included too.",
@@ -83,7 +82,6 @@ test("the walk follows one photo from shoot through keepsakes", () => {
   assert.deepEqual(walkHighlights("review"), ["ready"]);
   assert.deepEqual(walkHighlights("accept"), []);
   assert.deepEqual(walkHighlights("reject"), []);
-  assert.deepEqual(walkHighlights("lab"), ["develop"]);
   assert.deepEqual(walkHighlights("feed"), []);
   assert.deepEqual(walkHighlights("emoji"), []);
   assert.deepEqual(walkHighlights("signatures"), []);
@@ -104,7 +102,6 @@ test("the walk follows one photo from shoot through keepsakes", () => {
   assert.equal(labReviewSample("accept"), "accept");
   assert.equal(labReviewSample("reject"), "reject");
   assert.equal(labReviewSample("darkroom"), null);
-  assert.equal(labReviewSample("lab"), null);
   assert.equal(feed?.title, "The Feed");
   assert.equal(feed?.title.includes("Frames from this link"), false);
   assert.equal(feed?.line, "Shared photos show up here. Frames stay live for a week, then they lapse.");
@@ -164,7 +161,8 @@ test("the walk is a sample, not a standing tip, and the menu can start it", () =
   assert.match(feature, /data-lab-review/);
   assert.match(feature, /labReviewSample/);
   assert.equal(feature.includes("labReviewBeat"), false);
-  assert.match(feature, /data-lab-sample/);
+  assert.equal(feature.includes("data-lab-sample"), false);
+  assert.equal(feature.includes('data-walk-control="develop"'), false);
   assert.match(feature, /data-galleries-sample/);
   assert.match(feature, /data-capsules-sample/);
   assert.match(feature, /data-recap-sample/);
@@ -177,7 +175,6 @@ test("the walk is a sample, not a standing tip, and the menu can start it", () =
   assert.match(feature, /data-walk-control="chemistry"/);
   assert.match(feature, /data-walk-control="album"/);
   assert.match(feature, /data-walk-control="window"/);
-  assert.match(feature, /data-walk-control="develop"/);
   assert.match(feature, /data-walk-control="swipe"/);
   assert.match(feature, /data-walk-control="galleries"/);
   assert.match(feature, /data-walk-control="capsules"/);

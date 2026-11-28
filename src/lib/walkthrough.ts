@@ -21,7 +21,6 @@ export type FeatureWalkStep = {
     | "review"
     | "accept"
     | "reject"
-    | "lab"
     | "feed"
     | "emoji"
     | "signatures"
@@ -43,7 +42,6 @@ export type WalkHighlight =
   | "counter"
   | "ready"
   | "chemistry"
-  | "develop"
   | "swipe"
   | "galleries"
   | "capsules"
@@ -83,8 +81,8 @@ export const FEATURE_WALK: readonly FeatureWalkStep[] = [
     id: "darkroom",
     tab: "lab",
     kicker: "Darkroom",
-    title: "While it waits",
-    line: "The frame waits in Darkroom. Daylight and Night are optimized filters for those conditions, added on top of the Disposable 400 filter.",
+    title: "In the Lab",
+    line: "The frame waits in the Lab. In the Darkroom, Daylight and Night filters can be added on top of the Disposable 400 filter to optimize for those conditions.",
   },
   {
     id: "review",
@@ -106,13 +104,6 @@ export const FEATURE_WALK: readonly FeatureWalkStep[] = [
     kicker: "Lab",
     title: "Ready to Develop",
     line: "...or swipe left to reject it.",
-  },
-  {
-    id: "lab",
-    tab: "lab",
-    kicker: "Lab",
-    title: "Develop",
-    line: "Develop opens it, one photo at a time.",
   },
   {
     id: "feed",
@@ -187,8 +178,6 @@ export function walkHighlights(id: FeatureWalkStep["id"]): readonly WalkHighligh
     case "accept":
     case "reject":
       return [];
-    case "lab":
-      return ["develop"];
     case "recap":
       return ["swipe"];
     case "keepsakes":
