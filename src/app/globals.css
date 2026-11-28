@@ -3179,9 +3179,18 @@ button.byline .byline-name { text-decoration: underline; text-underline-offset: 
 .phone[data-walk-step="feed"] .nav {
   z-index: 32;
 }
-.phone[data-walk-step="feed"] .nav button[data-nav="feed"] {
+.phone[data-walk-step] .nav button[aria-pressed="true"]:not([data-nav="feed"]) {
+  color: var(--faint);
+  background: none;
+  text-shadow: none;
+  box-shadow: none;
+}
+.phone[data-walk-step="feed"] .nav button[data-nav="feed"],
+.phone[data-walk-step="emoji"] .nav button[data-nav="feed"],
+.phone[data-walk-step="signatures"] .nav button[data-nav="feed"] {
   color: var(--blue);
   background: rgba(58, 212, 255, 0.18);
+  text-shadow: none;
   box-shadow:
     0 0 0 3px var(--signal),
     0 0 18px rgba(58, 212, 255, 0.55);
@@ -3208,6 +3217,13 @@ button.byline .byline-name { text-decoration: underline; text-underline-offset: 
   font-size: 28px;
   line-height: 1.2;
   margin: 0;
+}
+.feature-walk[data-step="feed"] h2,
+.feature-walk[data-step="emoji"] h2 {
+  text-align: center;
+}
+.feature-walk[data-step="emoji"] .kicker {
+  text-transform: none;
 }
 .feature-walk-frame {
   position: relative;
