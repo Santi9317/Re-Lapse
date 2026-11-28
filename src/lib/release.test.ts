@@ -43,11 +43,18 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(publishedReleaseFromJson(release), { version: APP_VERSION, notes: [...RELEASE_NOTES] });
   assert.deepEqual(
     [...RELEASE_NOTES],
-    ["Tap Re-Lapse on Shoot for a line of inspiration."],
+    [
+      "The walk says the shutter button takes the picture. It develops, and then you send it to the Feed.",
+      "The walk says to double-tap the screen, or tap the flip button, to swap cameras.",
+      "A ready photo can be swiped right to the Feed or left to reject it.",
+      "Daylight and Night are optimized filters on top of the Disposable 400 filter.",
+      "After Keepsakes, the walk explains a gallery and a timecapsule.",
+    ],
   );
   const notes = RELEASE_NOTES.join("\n");
   const lower = notes.toLowerCase();
   for (const older of [
+    "Tap Re-Lapse on Shoot for a line of inspiration.",
     "The line under Re-Lapse runs the width of the phone, so more of each tab fits when you open it.",
     "A photo that hits zero stays until you keep or delete it, even after the app is closed.",
     "A print you already developed, and have not kept or deleted, is in the darkroom.",

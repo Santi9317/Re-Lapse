@@ -5,6 +5,7 @@ import {
   FEATURE_WALK,
   SIGNATURE_SAMPLE_MS,
   WALK_SAMPLE_PHOTO,
+  labReviewBeat,
   signatureSampleBeat,
   walkHighlights,
   type FeatureWalkStep,
@@ -26,7 +27,8 @@ export function FeatureWalk({
   const step = FEATURE_WALK[index] ?? FEATURE_WALK[0];
   const last = index >= FEATURE_WALK.length - 1;
   const signatureBeat = signatureSampleBeat(sampleTick);
-  const playing = step.id === "signatures";
+  const reviewBeat = labReviewBeat(sampleTick);
+  const playing = step.id === "signatures" || step.id === "review";
 
   useEffect(() => {
     onStep?.(step.id);
@@ -51,7 +53,7 @@ export function FeatureWalk({
     <div className="feature-walk" data-feature-walk data-step={step.id} role="dialog" aria-modal="true" aria-label="Feature walkthrough">
       <p className="kicker">{step.kicker}</p>
       <h2>{step.title}</h2>
-      <WalkSample stepId={step.id} photo={photo} signatureBeat={signatureBeat} />
+      <WalkSample stepId={step.id} photo={photo} signatureBeat={signatureBeat} reviewBeat={reviewBeat} />
       <p>{step.line}</p>
       <button className="primary" type="button" data-feature-walk-next onClick={next}>
         {last ? "Done" : "Next"}
@@ -68,15 +70,18 @@ function WalkSample({
   stepId,
   photo,
   signatureBeat,
+  reviewBeat,
 }: {
   stepId: FeatureWalkStep["id"];
   photo: string;
   signatureBeat: ReturnType<typeof signatureSampleBeat>;
+  reviewBeat: ReturnType<typeof labReviewBeat>;
 }) {
   const highlights = walkHighlights(stepId);
   if (stepId === "shoot" || stepId === "flip" || stepId === "own" || stepId === "counter") {
     return <ShootWalkSample photo={photo} highlights={highlights} />;
   }
+  if (stepId === "review") return <LabReviewWalkSample photo={photo} beat={reviewBeat} highlights={highlights} />;
   if (stepId === "darkroom") return <DarkroomWalkSample photo={photo} highlights={highlights} />;
   if (stepId === "lab") return <LabWalkSample photo={photo} highlights={highlights} />;
   if (stepId === "feed") return null;
@@ -112,6 +117,8 @@ function WalkSample({
   }
   if (stepId === "recap") return <RecapWalkSample photo={photo} highlights={highlights} />;
   if (stepId === "keepsakes") return <KeepsakesWalkSample highlights={highlights} />;
+  if (stepId === "galleries") return <GalleriesWalkSample photo={photo} highlights={highlights} />;
+  if (stepId === "capsules") return <CapsulesWalkSample highlights={highlights} />;
   return null;
 }
 
@@ -141,6 +148,46 @@ function ShootWalkSample({ photo, highlights }: { photo: string; highlights: rea
           Load a frame
         </span>
       </div>
+    </div>
+  );
+}
+
+function LabReviewWalkSample({
+  photo,
+  beat,
+  highlights,
+}: {
+  photo: string;
+  beat: ReturnType<typeof labReviewBeat>;
+  highlights: readonly WalkHighlight[];
+}) {
+  if (beat === "ready") {
+    return (
+      <div className="feature-walk-lab" data-sample-photo data-lab-review="ready" aria-hidden="true">
+        <p className="feature-walk-switch">Darkroom</p>
+        <div className="lab-ready">
+          <div className="sealed-frame feature-walk-ready-photo" data-walk-control="ready" data-lit={lit(highlights, "ready")}>
+            <img src={photo} alt="" draggable={false} />
+            <span>Ready to Develop</span>
+          </div>
+          <p className="lab-ready-count" data-ready-count="1">
+            <span className="time">1</span>
+            <span>photo is ready</span>
+          </p>
+        </div>
+      </div>
+    );
+  }
+  const accept = beat === "accept";
+  return (
+    <div className="feature-walk-lab" data-sample-photo data-lab-review={beat} aria-hidden="true">
+      <div className="feature-walk-swipe" data-verdict={accept ? "feed" : "pass"}>
+        <img src={photo} alt="" draggable={false} />
+        <span className="lab-swipe-mark" data-verdict={accept ? "feed" : "pass"}>
+          {accept ? "Feed" : "Reject"}
+        </span>
+      </div>
+      <input className="field" readOnly tabIndex={-1} placeholder="Caption?" aria-label="Caption?" />
     </div>
   );
 }
@@ -201,15 +248,70 @@ function RecapWalkSample({ photo, highlights }: { photo: string; highlights: rea
 
 function KeepsakesWalkSample({ highlights }: { highlights: readonly WalkHighlight[] }) {
   return (
-    <div className="feature-walk-keepsakes" data-keepsakes-sample aria-hidden="true">
-      <span data-walk-control="galleries" data-lit={lit(highlights, "galleries")}>
-        <span aria-hidden="true">🖼️</span>
-        Galleries
-      </span>
-      <span data-walk-control="capsules" data-lit={lit(highlights, "capsules")}>
-        <span aria-hidden="true">⏳</span>
-        Time Capsules
-      </span>
+    <div className="keepsakes-hub feature-walk-keepsakes" data-keepsakes-sample aria-hidden="true">
+      <button type="button" tabIndex={-1} data-hub="galleries" data-walk-control="galleries" data-lit={lit(highlights, "galleries")}>
+        <span className="keepsakes-hub-mark" aria-hidden="true">
+          🖼️
+        </span>
+        <span className="keepsakes-hub-name">Galleries</span>
+      </button>
+      <button type="button" tabIndex={-1} data-hub="capsules" data-walk-control="capsules" data-lit={lit(highlights, "capsules")}>
+        <span className="keepsakes-hub-mark" aria-hidden="true">
+          ⏳
+        </span>
+        <span className="keepsakes-hub-name">Time Capsules</span>
+      </button>
+    </div>
+  );
+}
+
+function GalleriesWalkSample({ photo, highlights }: { photo: string; highlights: readonly WalkHighlight[] }) {
+  return (
+    <div className="feature-walk-pane" data-galleries-sample aria-hidden="true">
+      <h2 className="section">Galleries</h2>
+      <div className="row">
+        <input className="field" readOnly tabIndex={-1} placeholder="Album title" />
+        <button className="primary" type="button" tabIndex={-1} data-walk-control="album" data-lit={lit(highlights, "album")}>
+          Make
+        </button>
+      </div>
+      <div className="gallery-grid">
+        <div className="gallery-card">
+          <img className="gallery-cover" src={photo} alt="" draggable={false} />
+          <span className="gallery-copy">
+            <h3>The roof</h3>
+            <p>1 frame</p>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CapsulesWalkSample({ highlights }: { highlights: readonly WalkHighlight[] }) {
+  return (
+    <div className="feature-walk-pane" data-capsules-sample aria-hidden="true">
+      <h2 className="section">Timecapsules</h2>
+      <input className="field" readOnly tabIndex={-1} placeholder="Timecapsule name" />
+      <label className="capsule-start">
+        <span>Opens</span>
+        <input className="field" readOnly tabIndex={-1} value="Tonight, 8:00 PM" />
+      </label>
+      <div className="stepper" data-walk-control="window" data-lit={lit(highlights, "window")}>
+        <button type="button" tabIndex={-1} aria-label="Shorter timecapsule">
+          –
+        </button>
+        <div className="hours" data-hours="6">
+          6<span>hours</span>
+        </div>
+        <button type="button" tabIndex={-1} aria-label="Longer timecapsule">
+          +
+        </button>
+      </div>
+      <p className="fine">Opens tonight. It stays open for 6 hours, then seals for 24 hours.</p>
+      <button className="primary" type="button" tabIndex={-1}>
+        Start the timecapsule
+      </button>
     </div>
   );
 }

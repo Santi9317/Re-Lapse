@@ -1,7 +1,11 @@
 {
-  "version": "1.85.12",
+  "version": "1.85.13",
   "notes": [
-    "Tap Re-Lapse on Shoot for a line of inspiration."
+    "The walk says the shutter button takes the picture. It develops, and then you send it to the Feed.",
+    "The walk says to double-tap the screen, or tap the flip button, to swap cameras.",
+    "A ready photo can be swiped right to the Feed or left to reject it.",
+    "Daylight and Night are optimized filters on top of the Disposable 400 filter.",
+    "After Keepsakes, the walk explains a gallery and a timecapsule."
   ],
   "icon": "0e6210f1bd3191d086e7c4deb1bb920768940cbf227f6f962125f415635d7665",
   "previousIcon": "0e6210f1bd3191d086e7c4deb1bb920768940cbf227f6f962125f415635d7665"

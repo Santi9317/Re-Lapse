@@ -17,13 +17,16 @@ export type FeatureWalkStep = {
     | "flip"
     | "own"
     | "counter"
+    | "review"
     | "darkroom"
     | "lab"
     | "feed"
     | "emoji"
     | "signatures"
     | "recap"
-    | "keepsakes";
+    | "keepsakes"
+    | "galleries"
+    | "capsules";
   tab: WalkTab;
   kicker: string;
   title: string;
@@ -31,7 +34,19 @@ export type FeatureWalkStep = {
 };
 
 /** The control a page sample lights. Feed, emoji, and signature steps keep their own samples. */
-export type WalkHighlight = "shutter" | "flip" | "load" | "counter" | "chemistry" | "develop" | "swipe" | "galleries" | "capsules";
+export type WalkHighlight =
+  | "shutter"
+  | "flip"
+  | "load"
+  | "counter"
+  | "ready"
+  | "chemistry"
+  | "develop"
+  | "swipe"
+  | "galleries"
+  | "capsules"
+  | "album"
+  | "window";
 
 export const FEATURE_WALK: readonly FeatureWalkStep[] = [
   {
@@ -39,14 +54,14 @@ export const FEATURE_WALK: readonly FeatureWalkStep[] = [
     tab: "shoot",
     kicker: "Shoot",
     title: "Take a photo",
-    line: "The round button takes the picture. It waits, then you develop it onto the Feed.",
+    line: "The shutter button takes the picture. It then goes to the lab, it develops, and then you send it to the Feed.",
   },
   {
     id: "flip",
     tab: "shoot",
     kicker: "Shoot",
     title: "Flip the camera",
-    line: "Double-tap or tap the flip button to swap cameras.",
+    line: "Double-tap the screen, or tap the flip button to swap cameras.",
   },
   {
     id: "own",
@@ -63,11 +78,18 @@ export const FEATURE_WALK: readonly FeatureWalkStep[] = [
     line: "400 is the disposable style of your camera. The number after the dot is how many frames this camera has captured.",
   },
   {
+    id: "review",
+    tab: "lab",
+    kicker: "Lab",
+    title: "Ready to Develop",
+    line: "One photo is ready on the Lab page. Swipe right to send it to the Feed, or swipe left to reject it.",
+  },
+  {
     id: "darkroom",
     tab: "lab",
     kicker: "Darkroom",
     title: "While it waits",
-    line: "The frame waits, then Darkroom can give it Daylight or Night.",
+    line: "The frame waits in Darkroom. Daylight and Night are optimized filters for those conditions, added on top of the Disposable 400 filter.",
   },
   {
     id: "lab",
@@ -111,6 +133,20 @@ export const FEATURE_WALK: readonly FeatureWalkStep[] = [
     title: "Keep it",
     line: "Put your art in the gallery it deserves, or open and seal a timecapsule.",
   },
+  {
+    id: "galleries",
+    tab: "rolls",
+    kicker: "Galleries",
+    title: "A gallery",
+    line: "Name an album and tap Make. A gallery holds photos you sent to the Feed. Open it to set a cover, add or remove frames, or shoot into that gallery.",
+  },
+  {
+    id: "capsules",
+    tab: "rolls",
+    kicker: "Time Capsules",
+    title: "A timecapsule",
+    line: "Name a timecapsule and pick when it opens. It stays open for 1 to 24 hours, then seals for 24 hours. Invite people with a code. When it comes back, close it out so kept frames go on the Feed and into a gallery.",
+  },
 ];
 
 export function walkTab(id: FeatureWalkStep["id"] | null | undefined): WalkTab {
@@ -128,6 +164,8 @@ export function walkHighlights(id: FeatureWalkStep["id"]): readonly WalkHighligh
       return ["load"];
     case "counter":
       return ["counter"];
+    case "review":
+      return ["ready"];
     case "darkroom":
       return ["chemistry"];
     case "lab":
@@ -136,6 +174,10 @@ export function walkHighlights(id: FeatureWalkStep["id"]): readonly WalkHighligh
       return ["swipe"];
     case "keepsakes":
       return ["galleries", "capsules"];
+    case "galleries":
+      return ["album"];
+    case "capsules":
+      return ["window"];
     default:
       return [];
   }
@@ -165,6 +207,16 @@ export function signatureSampleBeat(tick: number): SignatureSampleBeat {
   if (phase === 0) return "ring";
   if (phase === 1) return "note";
   return "clear";
+}
+
+export type LabReviewBeat = "ready" | "accept" | "reject";
+
+/** The Lab page with a photo ready to develop, then a swipe to accept, then a swipe to reject. */
+export function labReviewBeat(tick: number): LabReviewBeat {
+  const phase = ((Math.floor(tick) % 3) + 3) % 3;
+  if (phase === 0) return "ready";
+  if (phase === 1) return "accept";
+  return "reject";
 }
 
 export type LabSampleBeat = "wait" | "bath" | "ready";

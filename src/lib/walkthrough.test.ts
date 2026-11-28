@@ -8,6 +8,7 @@ import {
   WALK_SAMPLE_PHOTO,
   featureWalkDue,
   featureWalkSeen,
+  labReviewBeat,
   labSampleBeat,
   signatureSampleBeat,
   walkHighlights,
@@ -18,11 +19,11 @@ import {
 test("the walk follows one photo from shoot through keepsakes", () => {
   assert.deepEqual(
     FEATURE_WALK.map((step) => step.id),
-    ["shoot", "flip", "own", "counter", "darkroom", "lab", "feed", "emoji", "signatures", "recap", "keepsakes"],
+    ["shoot", "flip", "own", "counter", "review", "darkroom", "lab", "feed", "emoji", "signatures", "recap", "keepsakes", "galleries", "capsules"],
   );
   assert.deepEqual(
     FEATURE_WALK.map((step) => step.tab),
-    ["shoot", "shoot", "shoot", "shoot", "lab", "lab", "feed", "feed", "feed", "feed", "rolls"],
+    ["shoot", "shoot", "shoot", "shoot", "lab", "lab", "lab", "feed", "feed", "feed", "feed", "rolls", "rolls", "rolls"],
   );
   const feed = FEATURE_WALK.find((step) => step.id === "feed");
   const emoji = FEATURE_WALK.find((step) => step.id === "emoji");
@@ -31,28 +32,50 @@ test("the walk follows one photo from shoot through keepsakes", () => {
   const flip = FEATURE_WALK.find((step) => step.id === "flip");
   const own = FEATURE_WALK.find((step) => step.id === "own");
   const counter = FEATURE_WALK.find((step) => step.id === "counter");
+  const review = FEATURE_WALK.find((step) => step.id === "review");
   const darkroom = FEATURE_WALK.find((step) => step.id === "darkroom");
   const lab = FEATURE_WALK.find((step) => step.id === "lab");
+  const galleries = FEATURE_WALK.find((step) => step.id === "galleries");
+  const capsules = FEATURE_WALK.find((step) => step.id === "capsules");
   const recap = FEATURE_WALK.find((step) => step.id === "recap");
   const keepsakes = FEATURE_WALK.find((step) => step.id === "keepsakes");
-  assert.match(shoot?.line ?? "", /round button takes the picture/);
-  assert.equal(flip?.line, "Double-tap or tap the flip button to swap cameras.");
+  assert.equal(
+    shoot?.line,
+    "The shutter button takes the picture. It then goes to the lab, it develops, and then you send it to the Feed.",
+  );
+  assert.equal(flip?.line, "Double-tap the screen, or tap the flip button to swap cameras.");
   assert.match(own?.line ?? "", /Load a frame/);
   assert.equal(
     counter?.line,
     "400 is the disposable style of your camera. The number after the dot is how many frames this camera has captured.",
   );
-  assert.equal(darkroom?.line, "The frame waits, then Darkroom can give it Daylight or Night.");
+  assert.equal(
+    review?.line,
+    "One photo is ready on the Lab page. Swipe right to send it to the Feed, or swipe left to reject it.",
+  );
+  assert.equal(
+    darkroom?.line,
+    "The frame waits in Darkroom. Daylight and Night are optimized filters for those conditions, added on top of the Disposable 400 filter.",
+  );
   assert.equal(lab?.line, "Develop opens it, one photo at a time.");
   assert.equal(
     recap?.line,
     "New frames open as a swipe recap. A wrap-up of new notes and reactions on your frames is included too.",
   );
   assert.match(keepsakes?.line ?? "", /gallery it deserves/);
+  assert.equal(
+    galleries?.line,
+    "Name an album and tap Make. A gallery holds photos you sent to the Feed. Open it to set a cover, add or remove frames, or shoot into that gallery.",
+  );
+  assert.equal(
+    capsules?.line,
+    "Name a timecapsule and pick when it opens. It stays open for 1 to 24 hours, then seals for 24 hours. Invite people with a code. When it comes back, close it out so kept frames go on the Feed and into a gallery.",
+  );
   assert.deepEqual(walkHighlights("shoot"), ["shutter"]);
   assert.deepEqual(walkHighlights("flip"), ["flip"]);
   assert.deepEqual(walkHighlights("own"), ["load"]);
   assert.deepEqual(walkHighlights("counter"), ["counter"]);
+  assert.deepEqual(walkHighlights("review"), ["ready"]);
   assert.deepEqual(walkHighlights("darkroom"), ["chemistry"]);
   assert.deepEqual(walkHighlights("lab"), ["develop"]);
   assert.deepEqual(walkHighlights("feed"), []);
@@ -60,6 +83,8 @@ test("the walk follows one photo from shoot through keepsakes", () => {
   assert.deepEqual(walkHighlights("signatures"), []);
   assert.deepEqual(walkHighlights("recap"), ["swipe"]);
   assert.deepEqual(walkHighlights("keepsakes"), ["galleries", "capsules"]);
+  assert.deepEqual(walkHighlights("galleries"), ["album"]);
+  assert.deepEqual(walkHighlights("capsules"), ["window"]);
   for (const step of FEATURE_WALK) assert.equal(walkTab(step.id), step.tab);
   assert.equal(WALK_SAMPLE_PHOTO, "/recap/roof.png");
   assert.equal(walkPhotoSource({ fromMenu: true, justTaken: "blob:shot" }), WALK_SAMPLE_PHOTO);
@@ -68,6 +93,10 @@ test("the walk follows one photo from shoot through keepsakes", () => {
   assert.deepEqual(
     [0, 1, 2, 3].map((tick) => labSampleBeat(tick)),
     ["wait", "bath", "ready", "wait"],
+  );
+  assert.deepEqual(
+    [0, 1, 2, 3].map((tick) => labReviewBeat(tick)),
+    ["ready", "accept", "reject", "ready"],
   );
   assert.equal(feed?.title, "The Feed");
   assert.equal(feed?.title.includes("Frames from this link"), false);
@@ -125,14 +154,20 @@ test("the walk is a sample, not a standing tip, and the menu can start it", () =
   assert.match(feature, /data-sample-photo/);
   assert.match(feature, /data-shoot-sample/);
   assert.match(feature, /data-darkroom-sample/);
+  assert.match(feature, /data-lab-review/);
   assert.match(feature, /data-lab-sample/);
+  assert.match(feature, /data-galleries-sample/);
+  assert.match(feature, /data-capsules-sample/);
   assert.match(feature, /data-recap-sample/);
   assert.match(feature, /data-keepsakes-sample/);
   assert.match(feature, /data-walk-control="shutter"/);
   assert.match(feature, /data-walk-control="flip"/);
   assert.match(feature, /data-walk-control="load"/);
   assert.match(feature, /data-walk-control="counter"/);
+  assert.match(feature, /data-walk-control="ready"/);
   assert.match(feature, /data-walk-control="chemistry"/);
+  assert.match(feature, /data-walk-control="album"/);
+  assert.match(feature, /data-walk-control="window"/);
   assert.match(feature, /data-walk-control="develop"/);
   assert.match(feature, /data-walk-control="swipe"/);
   assert.match(feature, /data-walk-control="galleries"/);
@@ -143,8 +178,13 @@ test("the walk is a sample, not a standing tip, and the menu can start it", () =
   assert.match(feature, /Develop/);
   assert.match(feature, /Artist Recap/);
   assert.match(feature, /1 new note/);
+  assert.match(feature, /keepsakes-hub/);
   assert.match(feature, /Galleries/);
   assert.match(feature, /Time Capsules/);
+  assert.match(feature, /Album title/);
+  assert.match(feature, /Timecapsule name/);
+  assert.match(feature, /Ready to Develop/);
+  assert.match(feature, /Reject/);
   assert.match(feature, /stepId === "feed"/);
   assert.match(feature, /data-sample-emoji/);
   assert.match(feature, /data-sample-unread/);
@@ -174,7 +214,9 @@ test("the walk is a sample, not a standing tip, and the menu can start it", () =
   assert.match(css, /data-walk-tab="shoot"/);
   assert.match(css, /data-nav="feed"/);
   assert.match(css, /\.phone\[data-walk-tab\] \.nav button\[aria-pressed="true"\]/);
-  assert.match(css, /\.feature-walk h2 \{[^}]*text-align:\s*center/);
+  assert.match(css, /\.feature-walk > h2 \{[^}]*text-align:\s*center/);
+  assert.match(css, /\.feature-walk-keepsakes\.keepsakes-hub/);
+  assert.match(css, /\.keepsakes-hub \{[^}]*grid-template-rows: 1fr 1fr/s);
   assert.match(app, /data-walk-tab/);
   assert.match(app, /openWalk\(true\)/);
   assert.match(app, /onCaptured/);
