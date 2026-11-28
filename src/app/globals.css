@@ -543,10 +543,52 @@ h1.word button {
   font-weight: 400;
   line-height: 1.05;
 }
-.stock, .counter {
+.counter {
   font-size: 12px;
   letter-spacing: 0.16em;
   color: var(--amber);
+}
+.counter-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: rgba(7, 6, 15, 0.42);
+}
+.counter-note {
+  position: absolute;
+  z-index: 9;
+  top: calc(48px + var(--safe-top));
+  right: 16px;
+  left: 16px;
+  max-width: 300px;
+  margin-left: auto;
+  max-height: min(52dvh, 340px);
+  overflow: auto;
+  text-align: left;
+  text-shadow: none;
+  letter-spacing: 0;
+  background: #140e22;
+  border: 1px solid rgba(255, 176, 200, 0.38);
+  border-radius: 18px;
+  padding: 14px 14px 12px;
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.42),
+    0 0 28px rgba(160, 90, 255, 0.16);
+}
+.counter-note p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+.counter-note .kicker {
+  margin: 0;
+  color: var(--amber);
+}
+.counter-note .ghost {
+  display: inline-block;
+  margin-top: 12px;
 }
 .empty-lens {
   position: absolute;
@@ -613,6 +655,10 @@ h1.word button {
   right: 0;
   bottom: 0;
   z-index: 3;
+  font-size: 20px;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1;
 }
 .shoot-error {
   flex: none;

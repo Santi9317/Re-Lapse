@@ -11,6 +11,12 @@ import {
   releaseCamera,
   type CameraWake,
 } from "@/lib/camera";
+import {
+  COUNTER_FRAMES_LINE,
+  COUNTER_STOCK_LINE,
+  FRAME_COUNT_KEY,
+  formatShootCounter,
+} from "@/lib/counter-note";
 import { readDateStamp } from "@/lib/date-stamp";
 import { shouldFlipOnDoubleTap } from "@/lib/tap";
 import { isIosDevice, setTorch, SHUTTER_BLINK_MS, wait } from "@/lib/flash";
@@ -39,6 +45,46 @@ function FlashMark({ on }: { on: boolean }) {
         <path d="M5 4.5 19 19.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
       )}
     </svg>
+  );
+}
+
+function CounterNote({ reading, onClose }: { reading: string; onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const dismissRef = useRef(onClose);
+  dismissRef.current = onClose;
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      dismissRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <>
+      <button type="button" className="counter-scrim" aria-label="Dismiss" onClick={() => dismissRef.current()} />
+      <div
+        id="counter-note"
+        className="counter-note"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="counter-note-title"
+        data-counter-note
+      >
+        <p className="kicker" id="counter-note-title">
+          {reading}
+        </p>
+        <p>{COUNTER_STOCK_LINE}</p>
+        <p>{COUNTER_FRAMES_LINE}</p>
+        <button ref={closeRef} className="ghost" type="button" onClick={() => dismissRef.current()}>
+          Close
+        </button>
+      </div>
+    </>
   );
 }
 
@@ -85,6 +131,7 @@ export function Shoot({
   const [ios, setIos] = useState(false);
   const [lamp, setLamp] = useState(false);
   const [frames, setFrames] = useState(0);
+  const [counterOpen, setCounterOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const snapping = useRef(false);
   const framesRef = useRef(0);
@@ -100,6 +147,9 @@ export function Shoot({
   // A fast camera switch can leave mode on "live", so this tells the preview to attach the new stream.
   const [opened, setOpened] = useState(0);
   const shootRef = useRef<HTMLDivElement>(null);
+  const counterBtn = useRef<HTMLButtonElement>(null);
+  const counterOpenRef = useRef(false);
+  counterOpenRef.current = counterOpen;
   const finderRef = useRef<HTMLDivElement>(null);
   const suppressClickRef = useRef(false);
   const flipRef = useRef<() => void>(() => {});
@@ -113,7 +163,7 @@ export function Shoot({
   }
 
   useEffect(() => {
-    const stored = Number(localStorage.getItem("relapse.frames") || 0);
+    const stored = Number(localStorage.getItem(FRAME_COUNT_KEY) || 0);
     if (Number.isFinite(stored)) setFrames(stored);
     const apple = isIosDevice();
     setIos(apple);
@@ -216,6 +266,7 @@ export function Shoot({
   useEffect(() => {
     if (active) return;
     wakeRef.current("leave-shoot");
+    setCounterOpen(false);
   }, [active]);
 
   useEffect(() => {
@@ -279,7 +330,8 @@ export function Shoot({
       const touch = event.changedTouches[0];
       if (!touch) return;
       const onControl =
-        event.target instanceof Element && Boolean(event.target.closest("button, a, input, textarea, label"));
+        event.target instanceof Element &&
+        Boolean(event.target.closest("button, a, input, textarea, label, [data-counter-note]"));
       const next = { x: touch.clientX, y: touch.clientY, at: Date.now() };
       if (shouldFlipOnDoubleTap({ live: true, onControl, pinched: false, previous: lastTap, next })) {
         lastTap = null;
@@ -352,7 +404,7 @@ export function Shoot({
     const next = framesRef.current + 1;
     framesRef.current = next;
     try {
-      localStorage.setItem("relapse.frames", String(next));
+      localStorage.setItem(FRAME_COUNT_KEY, String(next));
     } catch {
       /* the counter can catch up on the next shot */
     }
@@ -462,6 +514,7 @@ export function Shoot({
     if (!active) return;
     const onKey = (event: KeyboardEvent) => {
       const hardware = isHardwareShutter(event);
+      if (counterOpenRef.current) return;
       if (event.code !== "Space" && !hardware) return;
       const tag = (event.target as HTMLElement | null)?.tagName;
       if (!hardware && (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT")) return;
@@ -481,6 +534,11 @@ export function Shoot({
   }
   flipRef.current = flipCamera;
 
+  function closeCounter() {
+    setCounterOpen(false);
+    counterBtn.current?.focus();
+  }
+
   const eventClosed = armed != null && (now < armed.startsAt || now >= armed.endsAt);
   const preview = previewScale(optical, zoom);
   const lensStyle = lensTransform(facing === "user", preview);
@@ -492,7 +550,7 @@ export function Shoot({
       data-screen="shoot"
       onDoubleClick={(event) => {
         if (!(event.target instanceof Element)) return;
-        if (event.target.closest("button, a, input, textarea, label")) return;
+        if (event.target.closest("button, a, input, textarea, label, [data-counter-note]")) return;
         flipCamera();
       }}
       onDragOver={(event) => event.preventDefault()}
@@ -502,12 +560,18 @@ export function Shoot({
       }}
     >
       <div className="vf-top">
-        <div>
-          <div className="brand">Re-Lapse ✨</div>
-          <div className="stock">DISPOSABLE 💿</div>
-        </div>
+        <div className="brand">Re-Lapse ✨</div>
         <div className="vf-meta">
-          <div className="counter">400 · {String(frames).padStart(2, "0")}</div>
+          <button
+            ref={counterBtn}
+            className="counter"
+            type="button"
+            aria-expanded={counterOpen}
+            aria-controls="counter-note"
+            onClick={() => setCounterOpen(true)}
+          >
+            {formatShootCounter(frames)}
+          </button>
           {ios && mode === "live" ? (
             <button
               className="lamp"
@@ -601,11 +665,17 @@ export function Shoot({
           Load a frame
         </button>
         {mode === "live" ? (
-          <button className="ghost flip" type="button" onClick={() => setFacing((side) => (side === "environment" ? "user" : "environment"))}>
-            Flip
+          <button
+            className="ghost flip"
+            type="button"
+            aria-label="Flip camera"
+            onClick={() => setFacing((side) => (side === "environment" ? "user" : "environment"))}
+          >
+            <span aria-hidden="true">🔄</span>
           </button>
         ) : null}
       </div>
+      {counterOpen ? <CounterNote reading={formatShootCounter(frames)} onClose={closeCounter} /> : null}
       <input
         ref={cameraInput}
         className="file"
