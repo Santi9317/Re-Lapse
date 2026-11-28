@@ -5,7 +5,8 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "A frame you turned over shows the photo again once it scrolls out of view.",
+  "Flip sits to the right of the shutter, in line with the flash.",
+  "The counter says this is the Disposable 400, and how many shots this camera has taken.",
 ] as const;
 
 export type PublishedRelease = {
