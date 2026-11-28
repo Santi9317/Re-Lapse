@@ -44,13 +44,14 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(
     [...RELEASE_NOTES],
     [
-      "Tap Ready to Develop on the large frame to open the photos.",
-      "Swipe left to reject a print or right to send it. A caption goes with it when you wrote one.",
+      "How To is gone from You. Feature Walkthrough is the tour.",
     ],
   );
   const notes = RELEASE_NOTES.join("\n");
   const lower = notes.toLowerCase();
   for (const older of [
+    "Tap Ready to Develop on the large frame to open the photos.",
+    "Swipe left to reject a print or right to send it. A caption goes with it when you wrote one.",
     "Walk steps show their page and light the control they explain.",
     "Flip sits to the right of the shutter, in line with the flash.",
     "The counter says this is the Disposable 400, and how many shots this camera has taken.",
