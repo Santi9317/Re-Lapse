@@ -31,12 +31,28 @@ export const FEATURE_WALK: readonly FeatureWalkStep[] = [
     id: "signatures",
     kicker: "Signatures",
     title: "On the back",
-    line: "Tap once to flip the frame and write on the back. Frames glow blue for new unopened signatures and for unread signatures. When you leave, the sample is gone.",
+    line: "Frames with new signatures glow blue. Tap frames once to flip them over and write on the back.",
   },
 ];
 
 export function featureWalkSeen(raw: string | null): boolean {
   return raw === "seen";
+}
+
+/** How long each beat of the signatures sample stays up. */
+export const SIGNATURE_SAMPLE_MS = 3000;
+
+export type SignatureSampleBeat = "ring" | "note" | "clear";
+
+/**
+ * The sample plays itself: a new frame with the blue ring, the note on the back,
+ * then the front again with the ring gone. The next beat brings the ring back.
+ */
+export function signatureSampleBeat(tick: number): SignatureSampleBeat {
+  const phase = ((Math.floor(tick) % 3) + 3) % 3;
+  if (phase === 0) return "ring";
+  if (phase === 1) return "note";
+  return "clear";
 }
 
 /**

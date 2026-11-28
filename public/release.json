@@ -1,9 +1,8 @@
 {
-  "version": "1.84.11",
+  "version": "1.84.12",
   "notes": [
-    "While the walk is open, only the Feed tab is highlighted.",
-    "The Feed step says shared photos stay live for a week.",
-    "Emoji stickers say how to react, look, and move."
+    "On the back is centered.",
+    "The signatures sample flips itself: a blue ring, the note, then the front."
   ],
   "icon": "0e6210f1bd3191d086e7c4deb1bb920768940cbf227f6f962125f415635d7665",
   "previousIcon": "0e6210f1bd3191d086e7c4deb1bb920768940cbf227f6f962125f415635d7665"

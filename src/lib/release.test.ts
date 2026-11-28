@@ -44,9 +44,8 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(
     [...RELEASE_NOTES],
     [
-      "While the walk is open, only the Feed tab is highlighted.",
-      "The Feed step says shared photos stay live for a week.",
-      "Emoji stickers say how to react, look, and move.",
+      "On the back is centered.",
+      "The signatures sample flips itself: a blue ring, the note, then the front.",
     ],
   );
   const notes = RELEASE_NOTES.join("\n");
