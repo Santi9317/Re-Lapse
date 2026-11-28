@@ -35,6 +35,9 @@ import { JoinGate } from "@/components/JoinGate";
 import { ChoosePin } from "@/components/RecoveryPin";
 import { Shoot } from "@/components/Shoot";
 
+const LAB_SWIPE_LEDE =
+  "Swipe left to reject prints or right to send them to the feed. Add captions if you want, or keep swiping!";
+
 const lede: Record<Exclude<MainTab, "shoot">, string> = {
   lab: "Photos are cooking. Develop when the clock hits zero, or go into the darkroom to adjust the chemistry and optimize filter for Daylight or Night photos.",
   feed: "A frame stays up for a week, then it lapses.",
@@ -152,6 +155,7 @@ function CameraDesk() {
   const [walkSrc, setWalkSrc] = useState<string | null>(null);
   const justTakenRef = useRef<string | null>(null);
   const [homeTick, setHomeTick] = useState(0);
+  const [labReview, setLabReview] = useState(false);
 
   function openBannerQuote() {
     setBannerQuote(drawInspiration(localStorage));
@@ -363,7 +367,9 @@ function CameraDesk() {
                 Re-Lapse ✨
               </button>
             </h1>
-            <p className="lede">{guestId ? "Their profile, from a frame they shared." : lede[tab]}</p>
+            <p className="lede" data-lede={tab === "lab" && labReview && !guestId ? "review" : undefined}>
+              {guestId ? "Their profile, from a frame they shared." : tab === "lab" && labReview ? LAB_SWIPE_LEDE : lede[tab]}
+            </p>
           </header>
         ) : null}
         {devTimers ? <p className="devmark">Lab clock</p> : null}
@@ -387,6 +393,7 @@ function CameraDesk() {
               revision={labRevision}
               refresh={landed}
               homeTick={homeTick}
+              onReview={setLabReview}
               onPublished={() => {
                 setFeedRevision((value) => value + 1);
                 setLabRevision((value) => value + 1);
