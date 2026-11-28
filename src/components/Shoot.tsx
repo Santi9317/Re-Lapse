@@ -111,6 +111,7 @@ export function Shoot({
   onDisarm,
   onLeaveGallery,
   onSent,
+  onCaptured,
 }: {
   active: boolean;
   armed: EventRoll | null;
@@ -118,6 +119,7 @@ export function Shoot({
   onDisarm: () => void;
   onLeaveGallery: () => void;
   onSent: () => void;
+  onCaptured?: (blob: Blob) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -136,10 +138,12 @@ export function Shoot({
   const snapping = useRef(false);
   const framesRef = useRef(0);
   const onSentRef = useRef(onSent);
+  const onCapturedRef = useRef(onCaptured);
   const armedRef = useRef(armed);
   const galleryRef = useRef(gallery);
   framesRef.current = frames;
   onSentRef.current = onSent;
+  onCapturedRef.current = onCaptured;
   armedRef.current = armed;
   galleryRef.current = gallery;
   const [zoom, setZoom] = useState(1);
@@ -432,6 +436,7 @@ export function Shoot({
         dateStamp: stamp,
         capturedAt,
       });
+      onCapturedRef.current?.(blob);
       noteFrame();
       onSentRef.current();
     } catch (err) {
