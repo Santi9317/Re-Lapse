@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  closeOutEvent,
   createAlbum,
   createEvent,
   deletePhoto,
@@ -17,6 +18,7 @@ import { CaptionField } from "@/components/CaptionField";
 import { Gallery, GalleryCardButton } from "@/components/Gallery";
 import { KeepsakesHub } from "@/components/KeepsakesHub";
 import { PhotoStrip, StripShot } from "@/components/PhotoStrip";
+import { canCloseOut, closeOutBlurb, closeOutSelection } from "@/lib/capsule-close";
 import { capsuleWindow, EVENT_START_AHEAD_MS, EVENT_START_SKEW_MS } from "@/lib/clock";
 import { clockLabel, dateTimeLocalMs, dateTimeLocalValue, frames, longRemain } from "@/lib/format";
 import type { Album, EventDetail, EventRoll, EventStatus, FeedItem, GalleryRoll } from "@/lib/types";
@@ -117,6 +119,7 @@ export function Rolls({
   const [eventDetail, setEventDetail] = useState<EventDetail | null>(null);
   const [open, setOpen] = useState<FeedItem | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [confirmingClose, setConfirmingClose] = useState(false);
   const [tick, setTick] = useState(0);
   const removed = useRef(new Set<string>());
   const pickDirty = useRef(false);
@@ -185,6 +188,7 @@ export function Rolls({
   const detailKey = eventDetail?.id ?? "";
   useEffect(() => {
     pickDirty.current = false;
+    setConfirmingClose(false);
   }, [detailKey]);
 
   useEffect(() => {
@@ -330,6 +334,30 @@ export function Rolls({
     });
   }
 
+  async function closeOut() {
+    if (!eventDetail || busy || !canCloseOut(eventDetail)) return;
+    const ids = closeOutSelection({
+      inviteOnly: eventDetail.inviteOnly,
+      photos: eventDetail.photos,
+      picked: [...picked],
+      dirty: pickDirty.current,
+    });
+    setBusy(true);
+    setError("");
+    try {
+      const album = await closeOutEvent(eventDetail.id, ids);
+      setConfirmingClose(false);
+      setEventDetail(null);
+      if (lane === "capsules") setLane("galleries");
+      setGalleryId(album.id);
+      setTick((value) => value + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That timecapsule stayed put.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function saveFeed() {
     if (!eventDetail || busy) return;
     const ids = eventDetail.photos.filter((photo) => picked.has(photo.id)).map((photo) => photo.id);
@@ -465,6 +493,51 @@ export function Rolls({
           <Phase label="Sealing" detail={`until ${clockLabel(eventDetail.revealAt)}`} on={eventDetail.status === "sealing"} />
           <Phase label="Ready" detail={eventDetail.inviteOnly ? "pick the feed" : "the timecapsule returns"} on={eventDetail.status === "ready"} />
         </div>
+        {canCloseOut(eventDetail) ? (
+          confirmingClose ? (
+            <div className="empty gallery-confirm" data-confirm-close-capsule={eventDetail.id}>
+              <h2>Close out this timecapsule?</h2>
+              <p>
+                {closeOutBlurb(
+                  eventDetail.photos.length,
+                  closeOutSelection({
+                    inviteOnly: eventDetail.inviteOnly,
+                    photos: eventDetail.photos,
+                    picked: [...picked],
+                    dirty: pickDirty.current,
+                  }).length,
+                )}
+              </p>
+              <div className="stack">
+                <button
+                  className="primary"
+                  type="button"
+                  data-confirm-close-capsule={eventDetail.id}
+                  disabled={busy}
+                  onClick={() => void closeOut()}
+                >
+                  {busy ? "Closing…" : "Close it out"}
+                </button>
+                <button className="ghost" type="button" disabled={busy} onClick={() => setConfirmingClose(false)}>
+                  Keep it
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              className="primary"
+              type="button"
+              data-close-capsule={eventDetail.id}
+              disabled={busy}
+              onClick={() => {
+                setError("");
+                setConfirmingClose(true);
+              }}
+            >
+              Close out this timecapsule
+            </button>
+          )
+        ) : null}
         {eventDetail.inviteOnly && eventDetail.owner ? (
           <section className="invite" data-invite>
             <h2 className="section">Invite</h2>
@@ -801,7 +874,7 @@ export function Rolls({
   return (
     <PullRefresh data-screen="keepsakes" onRefresh={() => loadRef.current()}>
       <p className="fine">
-        Keepsakes are galleries of your photos. Pick when a timecapsule opens. It stays open for 1 to 24 hours, then the whole album seals for a day. Invite people onto it, and pick what hits the feed.
+        Keepsakes are galleries of your photos. Pick when a timecapsule opens. It stays open for 1 to 24 hours, then the whole album seals for a day. Invite people onto it, pick what hits the feed, and close it out when you are done with it.
       </p>
       {error || joinNotice ? <p className="error">{error || joinNotice}</p> : null}
       {galleriesPane}

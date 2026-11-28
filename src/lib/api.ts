@@ -587,6 +587,14 @@ export async function publishEventFeed(id: string, photoIds: string[]): Promise<
   });
 }
 
+export async function closeOutEvent(id: string, photoIds: string[]): Promise<Album> {
+  return request(`/api/events/${id}/close`, {
+    method: "POST",
+    headers: await headers(true),
+    body: JSON.stringify({ photoIds }),
+  });
+}
+
 export async function blobToBase64(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let binary = "";

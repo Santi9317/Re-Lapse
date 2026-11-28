@@ -1909,6 +1909,105 @@ export async function publishEventFeed(eventId: string, token: string, photoIds:
   return detail;
 }
 
+/**
+ * Close out a timecapsule that has come back.
+ * The frames passed in are the ones that belong on the feed. They become
+ * ordinary feed posts, and the ones this camera shot go in a new gallery
+ * with the timecapsule's name. An open roll already shared every frame, so
+ * those ids are ignored and every frame stays. Frames left off an invite
+ * roll are dropped. Then the timecapsule itself is gone.
+ */
+export async function closeOutEvent(
+  eventId: string,
+  token: string,
+  proof: string | null,
+  photoIds: string[],
+): Promise<Album> {
+  await reclaimNow();
+  const rows = await sql<{ owner_token: string | null; invite_only: boolean; status: string; name: string }>(
+    `select owner_token, invite_only, name, ${eventPhaseSql()} as status from events where id = $1`,
+    [eventId],
+  );
+  const event = rows[0];
+  if (!event) throw new HttpError(404, "That timecapsule is gone.");
+  if (event.owner_token !== token) {
+    throw new HttpError(403, "Only the person who started the timecapsule can close it out.");
+  }
+  if (event.status !== "ready") throw new HttpError(409, "The timecapsule isn't back yet.");
+  if (flag(event.invite_only) && photoIds.length > 0) {
+    const marks = photoIds.map((_, index) => `$${index + 2}`).join(", ");
+    const found = await sql<{ n: number }>(
+      `select count(*)::int as n from photos where event_id = $1 and id in (${marks})`,
+      [eventId, ...photoIds],
+    );
+    if (num(found[0]?.n) !== photoIds.length) throw new HttpError(400, "Those frames aren't on this timecapsule.");
+  }
+
+  await assertCreateAllowed("album", token, proof);
+  await fitAlbums(token);
+  await claimCamera(token, proof);
+
+  const albumId = randomUUID();
+  await withTransaction(async (q) => {
+    const locked = await q<{ owner_token: string | null; invite_only: boolean; status: string; name: string }>(
+      `select owner_token, invite_only, name, ${eventPhaseSql()} as status
+       from events
+       where id = $1
+       for update`,
+      [eventId],
+    );
+    const current = locked[0];
+    if (!current || current.owner_token !== token) throw new HttpError(404, "That timecapsule is gone.");
+    if (current.status !== "ready") throw new HttpError(409, "The timecapsule isn't back yet.");
+    await q(`select id from photos where event_id = $1 for update`, [eventId]);
+
+    const invite = flag(current.invite_only);
+    if (invite) {
+      if (photoIds.length > 0) {
+        const marks = photoIds.map((_, index) => `$${index + 2}`).join(", ");
+        const found = await q<{ n: number }>(
+          `select count(*)::int as n from photos where event_id = $1 and id in (${marks})`,
+          [eventId, ...photoIds],
+        );
+        if (num(found[0]?.n) !== photoIds.length) throw new HttpError(400, "Those frames aren't on this timecapsule.");
+        const keep = photoIds.map((_, index) => `$${index + 2}`).join(", ");
+        await q(`delete from photos where event_id = $1 and id not in (${keep})`, [eventId, ...photoIds]);
+      } else {
+        await q(`delete from photos where event_id = $1`, [eventId]);
+      }
+    }
+
+    await q(
+      `insert into albums (id, name, owner_token) values ($1, $2, $3)`,
+      [albumId, String(current.name), token],
+    );
+    await q(
+      `with moved as (
+         update photos
+         set event_id = null,
+             published_at = coalesce(published_at, now()),
+             developed_at = coalesce(developed_at, now()),
+             album_id = case when shooter_token = $3 then $1 else album_id end
+         where event_id = $2
+         returning id, shooter_token
+       )
+       insert into album_photos (album_id, photo_id)
+       select $1, id from moved where shooter_token = $3
+       on conflict do nothing`,
+      [albumId, eventId, token],
+    );
+    const dropped = await q<{ id: string }>(
+      `delete from events where id = $1 and owner_token = $2 returning id`,
+      [eventId, token],
+    );
+    if (!dropped[0]) throw new HttpError(404, "That timecapsule is gone.");
+  });
+  await noteCreate("album", token);
+  const found = await getAlbum(albumId, token);
+  if (!found) throw new HttpError(500, "The lab hit a snag.");
+  return found.album;
+}
+
 export function wantsDevClock(header: string | null): boolean {
   return devClockRequested(header);
 }
