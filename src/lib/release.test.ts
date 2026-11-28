@@ -43,13 +43,12 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(publishedReleaseFromJson(release), { version: APP_VERSION, notes: [...RELEASE_NOTES] });
   assert.deepEqual(
     [...RELEASE_NOTES],
-    [
-      "The line under Re-Lapse runs the width of the phone, so more of each tab fits when you open it.",
-    ],
+    ["Tap Re-Lapse on Shoot for a line of inspiration."],
   );
   const notes = RELEASE_NOTES.join("\n");
   const lower = notes.toLowerCase();
   for (const older of [
+    "The line under Re-Lapse runs the width of the phone, so more of each tab fits when you open it.",
     "A photo that hits zero stays until you keep or delete it, even after the app is closed.",
     "A print you already developed, and have not kept or deleted, is in the darkroom.",
     "Close out a timecapsule once it is back.",

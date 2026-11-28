@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { blobToBase64, sendPhoto } from "@/lib/api";
 import {
   cameraWake,
@@ -112,6 +112,8 @@ export function Shoot({
   onLeaveGallery,
   onSent,
   onCaptured,
+  onBrand,
+  brandRef,
 }: {
   active: boolean;
   armed: EventRoll | null;
@@ -120,6 +122,8 @@ export function Shoot({
   onLeaveGallery: () => void;
   onSent: () => void;
   onCaptured?: (blob: Blob) => void;
+  onBrand: () => void;
+  brandRef?: Ref<HTMLButtonElement>;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -565,7 +569,9 @@ export function Shoot({
       }}
     >
       <div className="vf-top">
-        <div className="brand">Re-Lapse ✨</div>
+        <button ref={brandRef} className="brand" type="button" onClick={onBrand}>
+          Re-Lapse ✨
+        </button>
         <div className="vf-meta">
           <button
             ref={counterBtn}
