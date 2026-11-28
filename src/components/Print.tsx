@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { fetchOwnProfile, fetchPublicProfile, isProfileRemoved, moveFrameSticker, removeFrameNote, removeFrameSticker, saveOwnProfile, setFrameNote, setFrameSticker } from "@/lib/api";
 import { CaptionField } from "@/components/CaptionField";
-import { FRAME_NOTE_LIMIT, photoBackOpens } from "@/lib/frame-note";
+import { FRAME_NOTE_LIMIT, photoBackOpens, photoReturnsToFront } from "@/lib/frame-note";
 import { ago, leavesIn } from "@/lib/format";
 import {
   EMOJI_CHOICES,
@@ -615,6 +615,8 @@ function FrameFace({
   noteSignal?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const stageSeen = useRef(false);
   const [composing, setComposing] = useState(false);
   const [back, setBack] = useState(false);
   const [preview, setPreview] = useState<FrameSticker | null>(null);
@@ -727,6 +729,31 @@ function FrameFace({
       window.removeEventListener("keydown", onKey);
     };
   }, [composing, back]);
+
+  // A feed frame that leaves the screen comes back as the photo.
+  useEffect(() => {
+    stageSeen.current = false;
+    if (!noteSignal || !turned) return;
+    const node = stageRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const scroll = node.closest(".scroll, .lightbox");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          stageSeen.current = true;
+          return;
+        }
+        if (photoReturnsToFront({ feed: noteSignal, wasVisible: stageSeen.current, intersecting: entry.isIntersecting })) {
+          setBack(false);
+        }
+      },
+      { root: scroll instanceof Element ? scroll : null, threshold: 0 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [noteSignal, turned]);
 
   // Opening the back marks the notes already there. Scrolling past the front
   // does not: the note is not on the front, so the outline stays until the back shows.
@@ -843,6 +870,7 @@ function FrameFace({
   return (
     <>
       <div
+        ref={stageRef}
         className={`frame-stage${turned ? " is-back" : ""}`}
         data-back={turned ? "true" : "false"}
         data-note-unseen={noteFresh ? "true" : undefined}
