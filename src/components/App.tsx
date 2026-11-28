@@ -37,7 +37,7 @@ import { Shoot } from "@/components/Shoot";
 
 const lede: Record<Exclude<MainTab, "shoot">, string> = {
   lab: "Photos are cooking. Develop when the clock hits zero, or go into the darkroom to adjust the chemistry and optimize filter for Daylight or Night photos.",
-  feed: "Everyone with this link. A frame stays up for a week, then it lapses. ✨",
+  feed: "A frame stays up for a week, then it lapses.",
   rolls: "Put your art in the Gallery it deserves or, open and seal a timecapsule.",
   you: "Set your name, photo, and three emojis. They show on the frames you share.",
 };

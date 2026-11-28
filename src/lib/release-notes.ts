@@ -5,7 +5,12 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "The flash button is a little bigger and sits to the left of the shutter.",
+  "The feed says a frame stays up for a week, then it lapses.",
+  "Artist Recap is the title. Swipe a frame aside for the next one.",
+  "New notes and new reactions in the recap are on your photos.",
+  "That slide stays away when your photos have no new notes or reactions.",
+  "Tap through to a short list of those photos, then on to the feed.",
+  "A recap frame takes emojis and notes the same way the feed does.",
 ] as const;
 
 export type PublishedRelease = {
