@@ -5,7 +5,7 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "If a recovery PIN doesn't save, pick another six digits and try again.",
+  "Tap an emoji in Artist Recap to see who placed it.",
 ] as const;
 
 export type PublishedRelease = {
