@@ -263,4 +263,8 @@ test("the feed opens the live recap, not the workshop flag", () => {
   const look = /\.recap-look \{[^}]+\}/.exec(css)?.[0] ?? "";
   assert.match(look, /margin:\s*18px auto 2px/);
   assert.match(look, /width:\s*fit-content/);
+  assert.match(css, /\.recap button\.sticker \{\s*pointer-events:\s*auto;\s*\}/);
+  assert.equal(/\.recap \.sticker \{\s*pointer-events:\s*none;\s*\}/.test(css), false);
+  assert.match(css, /\.sticker\[data-inert="true"\] \{\s*pointer-events:\s*none;\s*\}/);
+  assert.match(live, /data-inert="true"/);
 });

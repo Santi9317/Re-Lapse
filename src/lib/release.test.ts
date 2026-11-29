@@ -44,12 +44,13 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(
     [...RELEASE_NOTES],
     [
-      "If a recovery PIN doesn't save, pick another six digits and try again.",
+      "Tap an emoji in Artist Recap to see who placed it.",
     ],
   );
   const notes = RELEASE_NOTES.join("\n");
   const lower = notes.toLowerCase();
   for (const older of [
+    "If a recovery PIN doesn't save, pick another six digits and try again.",
     "Take a Look sits inside the Artist Recap wrap-up and opens the photos with new notes and reactions.",
     "The waiting step says a frame waits, and Darkroom can add Daylight or Night on the Disposable 400 filter.",
     "The walk no longer has a separate Develop step.",

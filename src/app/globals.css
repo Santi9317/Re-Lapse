@@ -2512,7 +2512,8 @@ button.byline .byline-name { text-decoration: underline; text-underline-offset: 
   pointer-events: none;
   user-select: none;
 }
-.recap .sticker { pointer-events: none; }
+/* A placed emoji opens the same who-placed card as the feed. Decorative marks stay inert. */
+.recap button.sticker { pointer-events: auto; }
 .recap-hint { margin: 0 4px; }
 .recap-go {
   align-self: center;
