@@ -389,7 +389,7 @@ export function ShellPrompts() {
         <div className="lab-sheet" role="dialog" aria-modal="true" aria-labelledby="steps-title" data-shell="steps">
           <div className="sheet-card">
             <p className="kicker">Home screen</p>
-            <h2 id="steps-title">{steps === "ios" ? "Add it from the share sheet." : "Add it from the address bar."}</h2>
+            <h2 id="steps-title">Add it from the share sheet.</h2>
             <video
               ref={stepsClip}
               className="home-clip"
@@ -401,26 +401,12 @@ export function ShellPrompts() {
               loop
               playsInline
               preload="auto"
-              aria-label={
-                steps === "ios"
-                  ? "Tap Share, then Add to Home Screen, then Add."
-                  : "Click Install in the address bar, then Install, then Close or Open tab in app."
-              }
+              aria-label="Tap Share, then Add to Home Screen, then Add."
             />
             <ol className="lab-steps">
-              {steps === "ios" ? (
-                <>
-                  <li><span>01</span><span>Tap <strong>Share</strong>. It is the square with an arrow at the bottom of Safari.</span></li>
-                  <li><span>02</span><span>Scroll the list if you need to, and tap <strong>Add to Home Screen</strong>.</span></li>
-                  <li><span>03</span><span>Tap <strong>Add</strong>.</span></li>
-                </>
-              ) : (
-                <>
-                  <li><span>01</span><span>Click <strong>Install</strong> in the address bar. It sits on the right, beside the star.</span></li>
-                  <li><span>02</span><span>In the box titled <strong>Install app</strong>, click <strong>Install</strong>.</span></li>
-                  <li><span>03</span><span>When it says <strong>Successfully installed</strong>, click <strong>Close</strong>, or <strong>Open tab in app</strong>.</span></li>
-                </>
-              )}
+              <li><span>01</span><span>Tap <strong>Share</strong>. It is the square with an arrow at the bottom of Safari.</span></li>
+              <li><span>02</span><span>Scroll the list if you need to, and tap <strong>Add to Home Screen</strong>.</span></li>
+              <li><span>03</span><span>Tap <strong>Add</strong>.</span></li>
             </ol>
             <button ref={primary} className="primary" type="button" onClick={dismissSteps}>
               Got it

@@ -44,13 +44,15 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(
     [...RELEASE_NOTES],
     [
-      "Add to Home Screen plays Chrome's real Install button and the Install app box.",
-      "The steps say to click Install, wait until it is installed, then Close or Open tab in app.",
+      "Add to Home Screen plays Share, the share sheet, and Add.",
+      "The steps say to tap Share, the square with an arrow at the bottom, then Add to Home Screen, then Add.",
     ],
   );
   const notes = RELEASE_NOTES.join("\n");
   const lower = notes.toLowerCase();
   for (const older of [
+    "Add to Home Screen plays Chrome's real Install button and the Install app box.",
+    "The steps say to click Install, wait until it is installed, then Close or Open tab in app.",
     "While a photo develops, the frame says this negative needs a minute.",
     "This is 2.0.0, the first full version of the camera.",
     "Add to Home Screen plays a short clip of the steps.",

@@ -53,7 +53,7 @@ test("the install nudge opens the home screen steps instead of the one-line bar"
   assert.equal(shouldOpenInstallInstructions({ ...nudge, stored: "yes" }), false);
   assert.equal(shouldOpenInstallInstructions({ ...nudge, legacyHidden: true }), false);
   assert.equal(homeInstructions(true), "ios");
-  assert.equal(homeInstructions(false), "desk");
+  assert.equal(homeInstructions(false), "ios");
   const app = readFileSync(new URL("../components/App.tsx", import.meta.url), "utf8");
   const shell = readFileSync(new URL("../components/Shell.tsx", import.meta.url), "utf8");
   const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
@@ -79,6 +79,9 @@ test("the install nudge opens the home screen steps instead of the one-line bar"
   assert.match(stepsSheet, /loop/);
   assert.match(stepsSheet, /src="\/home\/add-to-home-screen\.mp4"/);
   assert.equal(/https?:\/\//.test(homeSheet + stepsSheet), false);
+  assert.match(shell, /Add it from the share sheet\./);
+  assert.equal(shell.includes("Add it from the address bar."), false);
+  assert.equal(shell.includes("Install app"), false);
   assert.match(shell, /stepsClip\.current/);
   assert.match(shell, /node\.play\(\)/);
   assert.match(css, /\.home-clip \{/);

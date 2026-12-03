@@ -2147,7 +2147,7 @@ figure.print .print-actions button[data-delete]:hover:not(:disabled) {
   margin: 0 0 12px;
   border-radius: 16px;
   background: #07060f;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 5;
   object-fit: cover;
 }
 .lab-sheet[data-shell="home"] .sheet-card,
