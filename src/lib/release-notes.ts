@@ -5,7 +5,8 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "While a photo develops, the frame says this negative needs a minute.",
+  "Add to Home Screen plays Chrome's real Install button and the Install app box.",
+  "The steps say to click Install, wait until it is installed, then Close or Open tab in app.",
 ] as const;
 
 export type PublishedRelease = {
