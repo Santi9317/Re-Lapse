@@ -123,9 +123,9 @@ test("the lab home is one ready frame, and darkroom keeps the list", () => {
   assert.match(app, /tab === "lab" && labReview \? LAB_SWIPE_LEDE : lede\[tab\]/);
   assert.match(deck, /<Lab/);
   assert.match(deck, /Swipe right to send it to the feed/);
-  assert.match(deck, /Hold, developing/);
-  assert.match(deck, /data-hold-note=/);
-  assert.match(deck, /lapseQuip\(frame\.id\)/);
+  assert.match(deck, /Shutter up\. This negative needs a minute\. ✨/);
+  assert.match(deck, /data-develop-wait=/);
+  assert.equal(deck.includes("Hold, developing"), false);
   assert.match(deck, /data-save-print=/);
   assert.match(deck, /renderDevelopedFrame\(/);
   assert.match(deck, /unswipedBaths\(/);

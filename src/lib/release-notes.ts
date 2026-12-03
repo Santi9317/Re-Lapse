@@ -5,8 +5,7 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "This is 2.0.0, the first full version of the camera.",
-  "Add to Home Screen plays a short clip of the steps.",
+  "While a photo develops, the frame says this negative needs a minute.",
 ] as const;
 
 export type PublishedRelease = {
