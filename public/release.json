@@ -1,8 +1,8 @@
 {
-  "version": "2.0.2",
+  "version": "2.0.3",
   "notes": [
-    "Add to Home Screen plays Chrome's real Install button and the Install app box.",
-    "The steps say to click Install, wait until it is installed, then Close or Open tab in app."
+    "Add to Home Screen plays Share, the share sheet, and Add.",
+    "The steps say to tap Share, the square with an arrow at the bottom, then Add to Home Screen, then Add."
   ],
   "icon": "0e6210f1bd3191d086e7c4deb1bb920768940cbf227f6f962125f415635d7665",
   "previousIcon": "0e6210f1bd3191d086e7c4deb1bb920768940cbf227f6f962125f415635d7665"

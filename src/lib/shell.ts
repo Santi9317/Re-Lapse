@@ -51,9 +51,10 @@ export function shouldOpenInstallInstructions(input: {
   return true;
 }
 
-/** Yes, and the install nudge, open these steps. A phone uses the share sheet. */
+/** Yes, and the install nudge, open these steps. Everyone gets the iPhone share sheet. */
 export function homeInstructions(ios: boolean): "ios" | "desk" {
-  return ios ? "ios" : "desk";
+  void ios;
+  return "ios";
 }
 
 export type UpdateDecision = "show" | "finish" | "idle";
