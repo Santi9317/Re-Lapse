@@ -3,13 +3,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { DateStampToggle, Lab } from "@/components/Lab";
 import { PullRefresh } from "@/components/PullRefresh";
-import { deletePhoto, developPhoto, fetchLab, fetchPrivateImage, postSwipe, updateCaption } from "@/lib/api";
+import { blobToBase64, deletePhoto, developPhoto, fetchLab, fetchPrivateImage, postSwipe, updateCaption } from "@/lib/api";
 import { developBath } from "@/lib/chemistry";
 import { readDateStamp, writeDateStamp } from "@/lib/date-stamp";
-import { developFrame } from "@/lib/develop-frame";
+import { renderDevelopedFrame } from "@/lib/develop-frame";
 import { disposableDate } from "@/lib/format";
-import { labHomeEmpty } from "@/lib/lab-screen";
+import { labHomeEmpty, unswipedBaths } from "@/lib/lab-screen";
 import { commitSwipe, restoreSwipe, swipeTilt, swipeVerdict, type SwipeUndo, type SwipeVerdict } from "@/lib/lab-swipe";
+import { lapseQuip } from "@/lib/quips";
+import { ensurePhotoFile, readyPhotoFile, rememberPhotoBlob, shareOrSave } from "@/lib/save";
 import type { Chemistry, LabItem, LabState } from "@/lib/types";
 
 type Print = {
@@ -19,7 +21,10 @@ type Print = {
   chemistry: Chemistry | null;
   graded: boolean;
   capturedAt: number | null;
+  /** The print is on screen. A fresh bath reaches this before it is stored. */
   developed: boolean;
+  /** The server already kept this bath. Leaving the tab does not run it again. */
+  persisted: boolean;
 };
 
 function cardState(item: LabItem, now: number): LabState {
@@ -31,15 +36,16 @@ function cardState(item: LabItem, now: number): LabState {
 function toPrint(item: LabItem): Print {
   const when = new Date(item.capturedAt ?? item.createdAt);
   const stamp = item.dateStamp && Number.isFinite(when.getTime()) ? disposableDate(when) : "";
-  const developed = item.labState === "developed";
+  const persisted = item.labState === "developed";
   return {
     id: item.id,
     caption: item.caption,
     stamp,
     chemistry: item.chemistry,
-    graded: item.graded || developed,
+    graded: item.graded || persisted,
     capturedAt: item.capturedAt,
-    developed,
+    developed: persisted,
+    persisted,
   };
 }
 
@@ -80,6 +86,7 @@ export function LabDeck({
   const publishedCount = useRef(0);
   const session = useRef(0);
   const grading = useRef(new Set<string>());
+  const previews = useRef(new Map<string, Blob>());
   const stampRef = useRef(true);
   const undoRef = useRef<SwipeUndo | null>(null);
   const heldRef = useRef<Print | null>(null);
@@ -124,19 +131,19 @@ export function LabDeck({
         if (stop) return;
         const now = Date.now();
         let soupCount = 0;
-        let bathed = 0;
         const ready: Print[] = [];
         const byId = new Map(data.photos.map((photo) => [photo.id, photo]));
         for (const photo of data.photos) {
           const state = cardState(photo, now);
           if (state === "developing") soupCount += 1;
-          if (state === "developed" && !passed.current.has(photo.id) && !posted.current.has(photo.id)) bathed += 1;
-          if (state === "ready" && !passed.current.has(photo.id) && !posted.current.has(photo.id)) ready.push(toPrint(photo));
+          if ((state === "ready" || state === "developed") && !passed.current.has(photo.id) && !posted.current.has(photo.id)) {
+            ready.push(toPrint(photo));
+          }
         }
         readyRef.current = ready;
         setReadyCount(ready.length);
         setDeveloping(soupCount);
-        setDevelopedWaiting(bathed);
+        setDevelopedWaiting(0);
         if (placeRef.current === "swipe") {
           setPrints((current) => {
             const wanted = new Map<string, Print>();
@@ -155,6 +162,7 @@ export function LabDeck({
               wanted.set(row.id, {
                 ...next,
                 developed: row.developed || next.developed,
+                persisted: row.persisted || next.persisted,
                 graded: row.graded || next.graded,
                 caption: row.caption,
               });
@@ -206,10 +214,20 @@ export function LabDeck({
       .catch(() => undefined);
   }
 
-  useEffect(() => () => dropUndo(), []);
+  useEffect(
+    () => () => {
+      const pending = unswipedBaths(
+        [...previews.current.keys()],
+        new Set([...passed.current, ...posted.current]),
+      );
+      for (const id of pending) previews.current.delete(id);
+      dropUndo();
+    },
+    [],
+  );
 
   const top = prints[0] ?? null;
-  const topKey = top ? `${top.id}:${top.developed ? "1" : "0"}:${gradeAttempt}` : "";
+  const topKey = top ? `${top.id}:${top.developed ? "1" : "0"}:${top.persisted ? "1" : "0"}:${gradeAttempt}` : "";
   useEffect(() => {
     if (place !== "swipe" || !top || top.developed) return;
     const frame = top;
@@ -217,18 +235,22 @@ export function LabDeck({
     grading.current.add(frame.id);
     let alive = true;
     setError("");
+    // A fresh frame is rendered here and stored only when it is swiped.
+    // Leaving the tab drops that render, so the frame develops again later.
     const task = frame.graded
       ? developPhoto(frame.id).then(() => undefined)
-      : developFrame(
+      : renderDevelopedFrame(
           { id: frame.id, capturedAt: frame.capturedAt },
           { chemistry: developBath(frame.chemistry), stamp: readDateStamp() },
-        );
+        ).then((blob) => {
+          previews.current.set(frame.id, blob);
+        });
     void task
       .then(() => {
         if (!alive) return;
         setPrints((current) => {
           const next = current.map((row) =>
-            row.id === frame.id ? { ...row, developed: true, graded: true } : row,
+            row.id === frame.id ? { ...row, developed: true, persisted: frame.graded || row.persisted } : row,
           );
           deckRef.current = next;
           return next;
@@ -283,6 +305,14 @@ export function LabDeck({
     if (verdict === "feed") posted.current.add(current.id);
     const ticket = session.current;
     const task = (async () => {
+      if (!current.persisted) {
+        const blob = previews.current.get(current.id);
+        if (!blob) throw new Error("That frame can't be developed yet.");
+        await developPhoto(current.id, {
+          imageBase64: await blobToBase64(blob),
+          chemistry: developBath(current.chemistry),
+        });
+      }
       if (verdict === "feed" && text !== frame.caption.trim()) await updateCaption(current.id, text);
       await postSwipe(current.id, verdict);
     })()
@@ -393,6 +423,20 @@ export function LabDeck({
     commit("feed");
   }
 
+  function savePrint(frame: Print) {
+    setError("");
+    const blob = previews.current.get(frame.id);
+    if (blob) rememberPhotoBlob(frame.id, blob);
+    const file = readyPhotoFile(frame.id);
+    if (file) {
+      shareOrSave(file);
+      return;
+    }
+    void ensurePhotoFile(frame.id)
+      .then((next) => shareOrSave(next))
+      .catch(() => setError("That frame didn't download."));
+  }
+
   if (place === "darkroom") {
     return (
       <Lab
@@ -452,7 +496,12 @@ export function LabDeck({
     <PullRefresh data-screen="lab" data-lab-view="swipe" onRefresh={reloadSwipe}>
       {error ? <p className="error">{error}</p> : null}
       <div className="lab-swipe" data-live="true" data-lab-swipe={frame ? "print" : "empty"}>
-        {frame ? <LivePrint frame={frame} next={next} onCommit={commit} /> : (
+        {frame?.developed ? (
+          <button type="button" className="lab-save-mini" data-save-print={frame.id} onClick={() => savePrint(frame)}>
+            Save
+          </button>
+        ) : null}
+        {frame ? <LivePrint frame={frame} next={next} preview={previews.current.get(frame.id) ?? null} onCommit={commit} /> : (
           <div className="empty">
             <h2>No photo to swipe.</h2>
             <p>When a photo is ready, Ready to Develop opens it here.</p>
@@ -489,10 +538,12 @@ export function LabDeck({
 function LivePrint({
   frame,
   next,
+  preview,
   onCommit,
 }: {
   frame: Print;
   next: Print | null;
+  preview: Blob | null;
   onCommit: (verdict: SwipeVerdict) => void;
 }) {
   const wellRef = useRef<HTMLDivElement>(null);
@@ -617,7 +668,7 @@ function LivePrint({
                 }
               }}
             >
-              <Shot id={frame.id} alt={label} stamp={frame.stamp} />
+              <Shot id={frame.id} alt={label} stamp={frame.stamp} blob={preview} />
               <span className="lab-swipe-mark" data-verdict="feed" style={{ opacity: feedFade }} aria-hidden="true">
                 Feed
               </span>
@@ -627,8 +678,9 @@ function LivePrint({
             </div>
           </>
         ) : (
-          <div className="sealed-frame lab-swipe-pending" data-frame={frame.id}>
-            <span>Developing</span>
+          <div className="sealed-frame lab-swipe-pending lab-hold" data-frame={frame.id} data-hold-note={frame.id}>
+            <span>Hold, developing</span>
+            <p className="lab-hold-quip">{lapseQuip(frame.id)}</p>
           </div>
         )}
       </div>
@@ -636,23 +688,28 @@ function LivePrint({
   );
 }
 
-function Shot({ id, alt, stamp }: { id: string; alt: string; stamp?: string }) {
+function Shot({ id, alt, stamp, blob }: { id: string; alt: string; stamp?: string; blob?: Blob | null }) {
   const [src, setSrc] = useState("");
   useEffect(() => {
     let cancelled = false;
     let objectUrl = "";
-    fetchPrivateImage(id)
-      .then((blob) => {
-        if (cancelled) return;
-        objectUrl = URL.createObjectURL(blob);
-        setSrc(objectUrl);
-      })
-      .catch(() => undefined);
+    const show = (next: Blob) => {
+      if (cancelled) return;
+      objectUrl = URL.createObjectURL(next);
+      setSrc(objectUrl);
+    };
+    if (blob) {
+      show(blob);
+    } else {
+      fetchPrivateImage(id)
+        .then((next) => show(next))
+        .catch(() => undefined);
+    }
     return () => {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [id]);
+  }, [id, blob]);
   return (
     <div className="lab-swipe-photo" data-live="true">
       {src ? <img src={src} alt={alt} draggable={false} /> : null}

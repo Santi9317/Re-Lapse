@@ -34,9 +34,12 @@ export function ago(ms: number, now = Date.now()): string {
 
 export function leavesIn(sortAt: number, now = Date.now()): string {
   const left = sortAt + FEED_TTL_MS - now;
-  if (left <= 0) return "leaving now";
+  if (left <= 0) return "";
   const day = 86_400_000;
-  if (left >= day) return `gone in ${Math.ceil(left / day)}d`;
+  if (left >= day) {
+    const days = Math.ceil(left / day);
+    return `gone in ${days} ${days === 1 ? "Day" : "Days"}`;
+  }
   const hour = 3_600_000;
   if (left >= hour) return `gone in ${Math.ceil(left / hour)}h`;
   return `gone in ${Math.max(1, Math.ceil(left / 60_000))}m`;

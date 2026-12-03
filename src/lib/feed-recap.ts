@@ -71,15 +71,23 @@ export function recapGestureOwns(target: { closest: (selector: string) => unknow
 }
 
 /**
- * Left, past the line, moves on to the next card. Right moves back, except on the first card.
- * A short drag, or one that is more vertical than sideways, stays put.
+ * Any direction, past the line, moves on to the next card.
+ * A short drag stays put. The card does not come back.
  */
-export function recapSwipe(dx: number, dy: number, index: number): -1 | 1 | 0 {
-  if (!Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(index)) return 0;
-  if (Math.abs(dx) <= RECAP_SWIPE_PX || Math.abs(dx) <= Math.abs(dy)) return 0;
-  if (dx < 0) return 1;
-  if (index <= 0) return 0;
-  return -1;
+export function recapSwipe(dx: number, dy: number): 1 | 0 {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return 0;
+  if (Math.hypot(dx, dy) <= RECAP_SWIPE_PX) return 0;
+  return 1;
+}
+
+/** Carry a toss far enough to clear the stage, keeping the direction of the drag. */
+export function recapFlight(dx: number, dy: number, distance: number): { x: number; y: number } {
+  const travel = Math.hypot(dx, dy);
+  if (!Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(distance) || distance <= 0 || travel === 0) {
+    return { x: 0, y: 0 };
+  }
+  const scale = distance / travel;
+  return { x: dx * scale, y: dy * scale };
 }
 
 /** The notes slide shows only when one of your photos has a new note or reaction. */
