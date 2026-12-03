@@ -44,12 +44,14 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(
     [...RELEASE_NOTES],
     [
-      "While a photo develops, the frame says this negative needs a minute.",
+      "Add to Home Screen plays Chrome's real Install button and the Install app box.",
+      "The steps say to click Install, wait until it is installed, then Close or Open tab in app.",
     ],
   );
   const notes = RELEASE_NOTES.join("\n");
   const lower = notes.toLowerCase();
   for (const older of [
+    "While a photo develops, the frame says this negative needs a minute.",
     "This is 2.0.0, the first full version of the camera.",
     "Add to Home Screen plays a short clip of the steps.",
     "Swipe an Artist Recap photo in any direction to move on.",
