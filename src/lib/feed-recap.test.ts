@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   buildRecap,
   RECAP_SWIPE_PX,
+  recapFlight,
   recapGestureOwns,
   recapHitLine,
   recapSwipe,
@@ -191,14 +192,20 @@ test("a sticker or a note keeps the swipe, and the photo itself can still move",
   assert.equal(recapGestureOwns({ closest: () => ({}) }), true);
 });
 
-test("a sideways swipe moves the recap, and a short or vertical drag stays", () => {
-  assert.equal(recapSwipe(0, 0, 0), 0);
-  assert.equal(recapSwipe(-RECAP_SWIPE_PX, 0, 1), 0);
-  assert.equal(recapSwipe(-(RECAP_SWIPE_PX + 1), 0, 0), 1);
-  assert.equal(recapSwipe(-(RECAP_SWIPE_PX + 1), RECAP_SWIPE_PX + 1, 2), 0);
-  assert.equal(recapSwipe(RECAP_SWIPE_PX + 1, 0, 0), 0);
-  assert.equal(recapSwipe(RECAP_SWIPE_PX + 1, 0, 2), -1);
-  assert.equal(recapSwipe(Number.NaN, 0, 1), 0);
+test("a swipe in any direction moves the recap on, and a short drag stays", () => {
+  assert.equal(recapSwipe(0, 0), 0);
+  assert.equal(recapSwipe(-RECAP_SWIPE_PX, 0), 0);
+  assert.equal(recapSwipe(0, RECAP_SWIPE_PX), 0);
+  assert.equal(recapSwipe(-(RECAP_SWIPE_PX + 1), 0), 1);
+  assert.equal(recapSwipe(RECAP_SWIPE_PX + 1, 0), 1);
+  assert.equal(recapSwipe(0, RECAP_SWIPE_PX + 1), 1);
+  assert.equal(recapSwipe(0, -(RECAP_SWIPE_PX + 1)), 1);
+  assert.equal(recapSwipe(RECAP_SWIPE_PX, RECAP_SWIPE_PX), 1);
+  assert.equal(recapSwipe(Number.NaN, 0), 0);
+  const flight = recapFlight(-30, 40, 100);
+  assert.ok(flight.x < 0 && flight.y > 0);
+  assert.ok(Math.hypot(flight.x, flight.y) > 99 && Math.hypot(flight.x, flight.y) < 101);
+  assert.deepEqual(recapFlight(0, 0, 100), { x: 0, y: 0 });
 });
 
 test("the tally is a count and a short label", () => {

@@ -9,8 +9,9 @@ import { HttpError } from "@/server/http";
 import { assertCreateAllowed, assertJoinAllowed, claimCamera, noteCreate } from "@/server/quota";
 import { cleanJpeg, cleanStart } from "@/server/validate";
 
-// A shared frame stays on the feed for a week and is then deleted. Only a
-// camera the server issued can create anything, and that camera spends only
+// A shared frame stays on the feed for a week and then leaves it. A frame
+// already filed in a gallery, or set on a profile carousel, stays for those.
+// Only a camera the server issued can create anything, and that camera spends only
 // its own rate window. Cameras from the last day share a small pool so one
 // visitor cannot fill the tables everyone else uses. When that pool is full,
 // this camera can replace its own row and nothing of anyone else's. A camera
@@ -30,10 +31,20 @@ const PROFILE_CAP = 400;
 
 let lastReclaim = 0;
 
-// FEED_DAYS is a fixed integer. A shared frame stays this long, then the row
-// (and the picture stored on it) is removed.
+// FEED_DAYS is a fixed integer. A shared frame stays on the feed this long.
+// One already in a gallery or on a profile carousel keeps its row after that.
 const feedLifetime = `(${FEED_DAYS} * interval '1 day')`;
-const livePersonal = `p.event_id is null and p.published_at is not null and p.published_at >= now() - ${feedLifetime}`;
+const postedPersonal = `p.event_id is null and p.published_at is not null`;
+const livePersonal = `${postedPersonal} and p.published_at >= now() - ${feedLifetime}`;
+const keptOffFeed = `(
+  p.album_id is not null
+  or exists (select 1 from album_photos ap where ap.photo_id = p.id)
+  or exists (
+    select 1 from profiles r
+    where r.shooter_token = p.shooter_token
+      and position(('"' || p.id || '"') in coalesce(r.carousel, '')) > 0
+  )
+)`;
 const liveEvent = `p.event_id is not null and e.reveal_at <= now() and e.reveal_at >= now() - ${feedLifetime} and (p.published_at is not null or e.invite_only = false)`;
 const liveOnFeed = `(
   (${livePersonal})
@@ -99,10 +110,11 @@ async function runReclaim(preserveToken?: string): Promise<void> {
        and discarded_at < now() - interval '2 hours'`,
   );
   await sql(
-    `delete from photos
-     where event_id is null
-       and published_at is not null
-       and published_at < now() - ${feedLifetime}`,
+    `delete from photos p
+     where p.event_id is null
+       and p.published_at is not null
+       and p.published_at < now() - ${feedLifetime}
+       and not ${keptOffFeed}`,
   );
   await sql(
     `delete from photos
@@ -110,6 +122,13 @@ async function runReclaim(preserveToken?: string): Promise<void> {
        and developed_at is not null
        and published_at is null
        and developed_at < now() - interval '30 days'`,
+  );
+  await sql(
+    `update photos p
+     set event_id = null,
+         published_at = coalesce(p.published_at, now() - ${feedLifetime} - interval '1 day')
+     where p.event_id in (select id from events where reveal_at < now() - ${feedLifetime})
+       and ${keptOffFeed}`,
   );
   await sql(
     `delete from photos
@@ -1359,6 +1378,7 @@ export async function readImage(
     event_id: string | null;
     revealed: boolean;
     on_feed: boolean;
+    kept: boolean;
     member: boolean;
   }>(
     `select
@@ -1369,6 +1389,7 @@ export async function readImage(
        p.event_id,
        coalesce(e.reveal_at <= now(), false) as revealed,
        ${liveOnFeed} as on_feed,
+       ${keptOffFeed} as kept,
        (
          e.invite_only = false
          or e.owner_token = $2
@@ -1393,7 +1414,7 @@ export async function readImage(
     return null;
   }
   if (row.published_at != null) {
-    if (!flag(row.on_feed)) return null;
+    if (!flag(row.on_feed) && !flag(row.kept)) return null;
     return { bytes: Buffer.from(row.image_b64, "base64"), visibility: "public" };
   }
   if (row.developed_at != null && viewer && viewer === row.shooter_token) {
@@ -1411,7 +1432,7 @@ const galleryColumns = `
     select count(*)::int from photos p
     where ${inThisGallery("a.id")}
       and p.shooter_token = a.owner_token
-      and ${livePersonal}
+      and ${postedPersonal}
   ) as frame_count,
   coalesce(
     (
@@ -1419,13 +1440,13 @@ const galleryColumns = `
       where p.id = a.cover_photo_id
         and ${inThisGallery("a.id")}
         and p.shooter_token = a.owner_token
-        and ${livePersonal}
+        and ${postedPersonal}
     ),
     (
       select p.id from photos p
       where ${inThisGallery("a.id")}
         and p.shooter_token = a.owner_token
-        and ${livePersonal}
+        and ${postedPersonal}
       order by p.published_at asc, p.created_at asc
       limit 1
     )
@@ -1519,7 +1540,7 @@ export async function getAlbum(id: string, viewer: string): Promise<AlbumDetail 
     `${feedSelect}
      where ${inThisGallery("$2")}
        and p.shooter_token = $3
-       and ${livePersonal}
+       and ${postedPersonal}
      order by p.published_at asc, p.created_at asc
      limit 80`,
     [viewer, id, text(row.owner_token) ?? ""],
@@ -1566,7 +1587,7 @@ export async function updateAlbum(
          where p.id = $1
            and ${inThisGallery("$2")}
            and p.shooter_token = $3
-           and ${livePersonal}`,
+           and ${postedPersonal}`,
         [patch.coverPhotoId, id, token],
       );
       if (!covers[0]) throw new HttpError(400, "Pick a cover from this gallery.");

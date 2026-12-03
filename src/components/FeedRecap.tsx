@@ -6,6 +6,7 @@ import { FEED_SEEN_KEY, readFeedSeen } from "@/lib/feed-mark";
 import {
   buildRecap,
   RECAP_SWIPE_PX,
+  recapFlight,
   recapGestureOwns,
   recapHitLine,
   recapSwipe,
@@ -196,13 +197,13 @@ export function FeedRecap({
   onDismiss: () => void;
 }) {
   const [index, setIndex] = useState(0);
-  const [shift, setShift] = useState(0);
+  const [shift, setShift] = useState({ x: 0, y: 0 });
   const [motion, setMotion] = useState<"in" | "drag" | "fly" | "back" | "rest">("in");
   const [listOpen, setListOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [shots, setShots] = useState(frames);
   const drag = useRef<{ id: number; x: number; y: number; dx: number; dy: number; blockClick: boolean } | null>(null);
-  const pending = useRef<-1 | 1 | null>(null);
+  const pending = useRef<1 | null>(null);
   const flown = useRef(false);
   const timer = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -220,7 +221,7 @@ export function FeedRecap({
     };
   }, []);
 
-  function finish(dir: -1 | 1) {
+  function finish() {
     if (flown.current) return;
     flown.current = true;
     pending.current = null;
@@ -228,13 +229,13 @@ export function FeedRecap({
       window.clearTimeout(timer.current);
       timer.current = null;
     }
-    if (dir > 0 && index >= end) {
+    if (index >= end) {
       onDismiss();
       return;
     }
-    setShift(0);
+    setShift({ x: 0, y: 0 });
     setMotion("rest");
-    setIndex((current) => Math.max(0, Math.min(end, current + dir)));
+    setIndex((current) => Math.min(end, current + 1));
   }
 
   function openList() {
@@ -243,25 +244,25 @@ export function FeedRecap({
     pending.current = null;
     flown.current = true;
     drag.current = null;
-    setShift(0);
+    setShift({ x: 0, y: 0 });
     setMotion("rest");
     setListOpen(true);
   }
 
-  function leave(dir: -1 | 1) {
+  function leave(dx: number, dy: number) {
     flown.current = false;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
-      finish(dir);
+      finish();
       return;
     }
     const width = stageRef.current?.offsetWidth ?? 320;
-    pending.current = dir;
+    pending.current = 1;
     setMotion("fly");
-    setShift(dir > 0 ? -(width + RECAP_SWIPE_PX) : width + RECAP_SWIPE_PX);
+    setShift(recapFlight(dx, dy, width + RECAP_SWIPE_PX));
     if (timer.current != null) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
-      if (pending.current) finish(pending.current);
+      if (pending.current) finish();
     }, 420);
   }
 
@@ -298,14 +299,13 @@ export function FeedRecap({
     if (!current || current.id !== event.pointerId || motion === "fly") return;
     current.dx = event.clientX - current.x;
     current.dy = event.clientY - current.y;
-    const horizontal = Math.abs(current.dx) > 10 && Math.abs(current.dx) > Math.abs(current.dy);
-    if (!horizontal) return;
+    if (Math.hypot(current.dx, current.dy) < 10) return;
     if (!current.blockClick) {
       current.blockClick = true;
       event.currentTarget.setPointerCapture(event.pointerId);
     }
     setMotion("drag");
-    setShift(current.dx);
+    setShift({ x: current.dx, y: current.dy });
   }
 
   function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
@@ -314,31 +314,42 @@ export function FeedRecap({
     drag.current = null;
     if (!current.blockClick) return;
     swallowClick();
-    const dir = recapSwipe(current.dx, current.dy, index);
-    if (dir === 0 || (dir > 0 && onWrap)) {
+    const dir = recapSwipe(current.dx, current.dy);
+    if (dir === 0 || onWrap) {
       setMotion("back");
-      setShift(0);
+      setShift({ x: 0, y: 0 });
       return;
     }
-    leave(dir);
+    leave(current.dx, current.dy);
   }
 
   function onTransitionEnd(event: React.TransitionEvent<HTMLDivElement>) {
     if (event.propertyName !== "transform" || event.target !== event.currentTarget) return;
-    if (pending.current) finish(pending.current);
+    if (pending.current) finish();
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (motion === "fly") return;
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (motion === "fly" || onWrap) return;
+    const vector =
+      event.key === "ArrowLeft"
+        ? ([-1, 0] as const)
+        : event.key === "ArrowRight"
+          ? ([1, 0] as const)
+          : event.key === "ArrowUp"
+            ? ([0, -1] as const)
+            : event.key === "ArrowDown"
+              ? ([0, 1] as const)
+              : null;
+    if (!vector) return;
     event.preventDefault();
-    const dir = recapSwipe(event.key === "ArrowLeft" ? -(RECAP_SWIPE_PX + 1) : RECAP_SWIPE_PX + 1, 0, index);
-    if (dir === 0 || (dir > 0 && onWrap)) return;
-    leave(dir);
+    const dir = recapSwipe(vector[0] * (RECAP_SWIPE_PX + 1), vector[1] * (RECAP_SWIPE_PX + 1));
+    if (dir === 0) return;
+    leave(vector[0], vector[1]);
   }
 
-  const peekDir: -1 | 1 | 0 = shift < -12 ? 1 : shift > 12 ? -1 : 0;
-  const peekIndex = peekDir === 0 ? -1 : index + peekDir;
+  const travel = Math.hypot(shift.x, shift.y);
+  const tossing = motion === "drag" || motion === "fly";
+  const peekIndex = tossing && travel > 12 ? index + 1 : -1;
   const peek =
     peekIndex < 0 || peekIndex > end
       ? null
@@ -378,7 +389,7 @@ export function FeedRecap({
         className="recap-stage"
         ref={stageRef}
         tabIndex={0}
-        aria-keyshortcuts="ArrowLeft ArrowRight"
+        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -399,7 +410,15 @@ export function FeedRecap({
             key={index}
             className="recap-card"
             data-settle={motion}
-            style={motion === "in" || motion === "rest" ? undefined : { transform: `translateX(${shift}px)` }}
+            data-recap-progress={tossing ? "toss" : undefined}
+            style={
+              motion === "in" || motion === "rest"
+                ? undefined
+                : {
+                    transform: `translate(${shift.x}px, ${shift.y}px) rotate(${Math.max(-9, Math.min(9, shift.x * 0.045 + shift.y * 0.02))}deg)`,
+                    opacity: motion === "fly" ? 0.2 : Math.max(0.55, 1 - travel / 420),
+                  }
+            }
             onTransitionEnd={onTransitionEnd}
           >
             {photo ? (
