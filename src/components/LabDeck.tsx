@@ -10,7 +10,6 @@ import { renderDevelopedFrame } from "@/lib/develop-frame";
 import { disposableDate } from "@/lib/format";
 import { labHomeEmpty, unswipedBaths } from "@/lib/lab-screen";
 import { commitSwipe, restoreSwipe, swipeTilt, swipeVerdict, type SwipeUndo, type SwipeVerdict } from "@/lib/lab-swipe";
-import { lapseQuip } from "@/lib/quips";
 import { ensurePhotoFile, readyPhotoFile, rememberPhotoBlob, shareOrSave } from "@/lib/save";
 import type { Chemistry, LabItem, LabState } from "@/lib/types";
 
@@ -678,9 +677,8 @@ function LivePrint({
             </div>
           </>
         ) : (
-          <div className="sealed-frame lab-swipe-pending lab-hold" data-frame={frame.id} data-hold-note={frame.id}>
-            <span>Hold, developing</span>
-            <p className="lab-hold-quip">{lapseQuip(frame.id)}</p>
+          <div className="sealed-frame lab-swipe-pending" data-frame={frame.id} data-develop-wait={frame.id}>
+            <span>Shutter up. This negative needs a minute. ✨</span>
           </div>
         )}
       </div>
