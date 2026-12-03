@@ -1,10 +1,8 @@
 {
-  "version": "1.85.19",
+  "version": "2.0.0",
   "notes": [
-    "Swipe an Artist Recap photo in any direction to move on.",
-    "Developing asks you to hold, then a small Save sits with the photo before you swipe.",
-    "A photo you have not swiped stays with the ones ready to develop. Leave that tab and it develops again.",
-    "The Feed countdown says Days. A frame in a gallery or on your profile stays after the Feed lets it go."
+    "This is 2.0.0, the first full version of the camera.",
+    "Add to Home Screen plays a short clip of the steps."
   ],
   "icon": "0e6210f1bd3191d086e7c4deb1bb920768940cbf227f6f962125f415635d7665",
   "previousIcon": "0e6210f1bd3191d086e7c4deb1bb920768940cbf227f6f962125f415635d7665"

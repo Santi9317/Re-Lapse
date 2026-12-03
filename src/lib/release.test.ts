@@ -44,15 +44,17 @@ test("this publish carries the same notes the camera can show", () => {
   assert.deepEqual(
     [...RELEASE_NOTES],
     [
-      "Swipe an Artist Recap photo in any direction to move on.",
-      "Developing asks you to hold, then a small Save sits with the photo before you swipe.",
-      "A photo you have not swiped stays with the ones ready to develop. Leave that tab and it develops again.",
-      "The Feed countdown says Days. A frame in a gallery or on your profile stays after the Feed lets it go.",
+      "This is 2.0.0, the first full version of the camera.",
+      "Add to Home Screen plays a short clip of the steps.",
     ],
   );
   const notes = RELEASE_NOTES.join("\n");
   const lower = notes.toLowerCase();
   for (const older of [
+    "Swipe an Artist Recap photo in any direction to move on.",
+    "Developing asks you to hold, then a small Save sits with the photo before you swipe.",
+    "A photo you have not swiped stays with the ones ready to develop. Leave that tab and it develops again.",
+    "The Feed countdown says Days. A frame in a gallery or on your profile stays after the Feed lets it go.",
     "Tap an emoji in Artist Recap to see who placed it.",
     "If a recovery PIN doesn't save, pick another six digits and try again.",
     "Take a Look sits inside the Artist Recap wrap-up and opens the photos with new notes and reactions.",

@@ -2140,6 +2140,21 @@ figure.print .print-actions button[data-delete]:hover:not(:disabled) {
 }
 .sheet-notes li { margin: 0 0 6px; }
 .sheet-notes li:last-child { margin-bottom: 0; }
+.home-clip {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 0 12px;
+  border-radius: 16px;
+  background: #07060f;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.lab-sheet[data-shell="home"] .sheet-card,
+.lab-sheet[data-shell="steps"] .sheet-card {
+  max-height: 100%;
+  overflow-y: auto;
+}
 .lab-steps {
   margin: 0 0 14px;
   padding: 0;
