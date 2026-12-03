@@ -41,7 +41,8 @@ const keptOffFeed = `(
   or exists (select 1 from album_photos ap where ap.photo_id = p.id)
   or exists (
     select 1 from profiles r
-    where position(('"' || p.id || '"') in coalesce(r.carousel, '')) > 0
+    where r.shooter_token = p.shooter_token
+      and position(('"' || p.id || '"') in coalesce(r.carousel, '')) > 0
   )
 )`;
 const liveEvent = `p.event_id is not null and e.reveal_at <= now() and e.reveal_at >= now() - ${feedLifetime} and (p.published_at is not null or e.invite_only = false)`;
