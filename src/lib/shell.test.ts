@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
 import {
   homeInstructions,
@@ -66,6 +66,28 @@ test("the install nudge opens the home screen steps instead of the one-line bar"
   assert.match(shell, /setSteps\(homeInstructions\(/);
   assert.match(shell, /data-shell="steps"/);
   assert.equal(css.includes(".install"), false);
+  const homeSheet = shell.slice(shell.indexOf('data-shell="home"'), shell.indexOf('data-shell="steps"'));
+  const stepsSheet = shell.slice(shell.indexOf('data-shell="steps"'), shell.indexOf('data-shell="icon"'));
+  assert.match(homeSheet, /Add to Home Screen/);
+  assert.match(homeSheet, /data-home-clip="preview"/);
+  assert.equal(/autoPlay/.test(homeSheet), false);
+  assert.match(homeSheet, /src="\/home\/add-to-home-screen\.mp4"/);
+  assert.match(stepsSheet, /data-home-clip="playing"/);
+  assert.match(stepsSheet, /autoPlay/);
+  assert.match(stepsSheet, /muted/);
+  assert.match(stepsSheet, /playsInline/);
+  assert.match(stepsSheet, /loop/);
+  assert.match(stepsSheet, /src="\/home\/add-to-home-screen\.mp4"/);
+  assert.equal(/https?:\/\//.test(homeSheet + stepsSheet), false);
+  assert.match(shell, /stepsClip\.current/);
+  assert.match(shell, /node\.play\(\)/);
+  assert.match(css, /\.home-clip \{/);
+  const clip = new URL("../../public/home/add-to-home-screen.mp4", import.meta.url);
+  const poster = new URL("../../public/home/add-to-home-screen.jpg", import.meta.url);
+  assert.equal(existsSync(clip), true);
+  assert.equal(existsSync(poster), true);
+  assert.ok(statSync(clip).size > 20_000);
+  assert.ok(statSync(poster).size > 1_000);
 });
 
 test("iOS steps are for iPhone, iPad, and iPadOS desktop UA", () => {

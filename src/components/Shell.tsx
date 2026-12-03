@@ -70,6 +70,7 @@ export function ShellPrompts() {
   const [notesOpen, setNotesOpen] = useState(false);
   const registration = useRef<ServiceWorkerRegistration | null>(null);
   const primary = useRef<HTMLButtonElement>(null);
+  const stepsClip = useRef<HTMLVideoElement>(null);
   const sawWaitingUpdate = useRef(false);
   const justUpdated = useRef(false);
 
@@ -275,6 +276,16 @@ export function ShellPrompts() {
     setSteps(homeInstructions(isIosDevice(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)));
   }
 
+  useEffect(() => {
+    if (steps === null) return;
+    const node = stepsClip.current;
+    if (!node) return;
+    node.muted = true;
+    node.currentTime = 0;
+    const play = node.play();
+    if (play) void play.catch(() => undefined);
+  }, [steps]);
+
   function dismissSteps() {
     rememberHome("yes");
     setSteps(null);
@@ -354,8 +365,19 @@ export function ShellPrompts() {
             <p className="kicker">Home screen</p>
             <h2 id="home-title">Add Re-Lapse to your home screen?</h2>
             <p className="fine">Keep the camera on the nightstand. One tap, and you&apos;re shooting.</p>
+            <video
+              className="home-clip"
+              data-home-clip="preview"
+              src="/home/add-to-home-screen.mp4"
+              poster="/home/add-to-home-screen.jpg"
+              muted
+              playsInline
+              preload="none"
+              aria-hidden="true"
+              tabIndex={-1}
+            />
             <button ref={primary} className="primary" type="button" onClick={acceptHome}>
-              Yes
+              Add to Home Screen
             </button>
             <button className="ghost" type="button" onClick={declineHome}>
               No
@@ -368,6 +390,19 @@ export function ShellPrompts() {
           <div className="sheet-card">
             <p className="kicker">Home screen</p>
             <h2 id="steps-title">{steps === "ios" ? "Add it from the share sheet." : "Add it from Safari's Share menu."}</h2>
+            <video
+              ref={stepsClip}
+              className="home-clip"
+              data-home-clip="playing"
+              src="/home/add-to-home-screen.mp4"
+              poster="/home/add-to-home-screen.jpg"
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="auto"
+              aria-label="Share, then Add to Home Screen, then Add."
+            />
             <ol className="lab-steps">
               {steps === "ios" ? (
                 <>

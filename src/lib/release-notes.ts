@@ -5,10 +5,8 @@
  * Keep public/release.json in step with this list, and keep its version equal to APP_VERSION.
  */
 export const RELEASE_NOTES = [
-  "Swipe an Artist Recap photo in any direction to move on.",
-  "Developing asks you to hold, then a small Save sits with the photo before you swipe.",
-  "A photo you have not swiped stays with the ones ready to develop. Leave that tab and it develops again.",
-  "The Feed countdown says Days. A frame in a gallery or on your profile stays after the Feed lets it go.",
+  "This is 2.0.0, the first full version of the camera.",
+  "Add to Home Screen plays a short clip of the steps.",
 ] as const;
 
 export type PublishedRelease = {
